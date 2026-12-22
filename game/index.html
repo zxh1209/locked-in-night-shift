@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Locked In — Night Shift</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#0b0e14; --panel:#161b26; --panel2:#1e2534; --line:#2c3548;
+    --ink:#f2ead8; --dim:#9aa5b8; --amber:#ffb02e; --amber2:#ff8a00;
+    --red:#ff3b30; --teal:#2ee6c8; --green:#37d67a; --card:#f5efe0; --cardink:#23201a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+  html,body{ margin:0; padding:0; background:#05070b; color:var(--ink); font-family:var(--sans); }
+  body{
+    min-height:100dvh; display:flex; justify-content:center;
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(255,138,0,.14), transparent 60%),
+      radial-gradient(700px 500px at 50% 115%, rgba(46,230,200,.08), transparent 60%),
+      #05070b;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button{ font-family:inherit; cursor:pointer; min-height:44px; }
+  button:disabled{ cursor:default; opacity:.45; }
+  .frame{
+    position:relative; width:min(100%, 480px); min-height:100dvh;
+    display:flex; flex-direction:column; overflow:hidden;
+    background:linear-gradient(180deg,#10151f,#0b0e14 40%);
+    box-shadow:0 0 60px rgba(0,0,0,.8);
+  }
+  @media (min-width:560px){ .frame{ border-left:1px solid #222a3a; border-right:1px solid #222a3a; } }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex; align-items:center; gap:6px; padding:10px 12px 6px;
+    font-family:var(--mono);
+  }
+  .hud .brand{ font-weight:800; letter-spacing:.1em; font-size:11.5px; color:var(--amber); white-space:nowrap; flex:none; }
+  .hud .brand small{ display:block; color:var(--dim); font-weight:600; letter-spacing:.12em; font-size:8.5px; margin-top:1px;}
+  .hud .spacer{ flex:1; }
+  .chip{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px; flex:none;
+    padding:5px 5px; text-align:center; min-width:56px;
+  }
+  .chip span{ white-space:nowrap; }
+  .chip b{ display:block; font-size:15px; line-height:1.1; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .chip span{ font-size:8px; letter-spacing:.1em; color:var(--dim); }
+  .chip.truck b{ color:var(--amber); }
+  .iconbtn{
+    width:42px; height:44px; border-radius:10px; border:1px solid var(--line); flex:none;
+    background:var(--panel); color:var(--ink); font-size:17px; display:grid; place-items:center; padding:0;
+  }
+  .iconbtn:active{ transform:scale(.95); }
+  .langbtn{
+    width:42px; height:44px; border-radius:10px; border:1px solid rgba(255,176,46,.55); flex:none;
+    background:rgba(255,176,46,.1); color:var(--amber); font-family:var(--mono);
+    font-size:12.5px; font-weight:800; letter-spacing:.03em; display:grid; place-items:center; padding:0;
+  }
+  .langbtn:active{ transform:scale(.95); }
+  .fullscreen .langbtn{
+    position:absolute; z-index:6; width:auto; min-width:52px; padding:0 12px;
+    top:max(14px, env(safe-area-inset-top, 0px)); right:14px;
+    background:rgba(8,10,16,.72); backdrop-filter:blur(3px);
+  }
+  @media (max-width:380px){
+    .hud{ gap:5px; padding-left:9px; padding-right:9px; }
+    .hud .brand{ font-size:10.5px; }
+    .chip{ min-width:54px; padding:5px 4px; }
+    .chip b{ font-size:13.5px; }
+    .iconbtn,.langbtn{ width:38px; }
+  }
+  /* Chinese typography: roomier glyphs, no wide tracking */
+  html[lang^="zh"] .hud .brand{ letter-spacing:.04em; }
+  html[lang^="zh"] .hud .brand small{ letter-spacing:.1em; font-size:9.5px; }
+  html[lang^="zh"] .chip span{ font-size:9.5px; letter-spacing:.06em; }
+  html[lang^="zh"] .objective .step{ letter-spacing:.02em; }
+  html[lang^="zh"] .hotspot .tag{ font-size:10px; letter-spacing:.04em; }
+  html[lang^="zh"] .slot span{ font-size:10px; letter-spacing:0; }
+  html[lang^="zh"] .sheet-head .kicker{ letter-spacing:.1em; }
+  html[lang^="zh"] .oc-item span{ font-size:10.5px; letter-spacing:0; }
+  html[lang^="zh"] .nc-step span{ font-size:9.5px; letter-spacing:0; }
+  html[lang^="zh"] .breaker b{ font-size:12.5px; letter-spacing:.04em; }
+  html[lang^="zh"] .chipbtn{ letter-spacing:0; }
+  html[lang^="zh"] .intro-tag{ letter-spacing:.16em; }
+  html[lang^="zh"] #intro h1 .thin{ letter-spacing:.22em; }
+  html[lang^="zh"] .end-route{ letter-spacing:.08em; }
+  html[lang^="zh"] .bubblewrap p{ letter-spacing:.08em; }
+  html[lang^="zh"] .intro-shutter::after{ content:"4号月台 · 仅限出库"; letter-spacing:.2em; }
+  html[lang^="zh"] .parcel.taken::after{ content:"✓ 已拣"; }
+
+  .objective{
+    margin:4px 12px 8px; padding:9px 12px; border-radius:10px;
+    background:linear-gradient(90deg, rgba(255,176,46,.16), rgba(255,176,46,.05));
+    border:1px solid rgba(255,176,46,.4);
+    display:flex; gap:10px; align-items:center;
+  }
+  .objective .step{
+    font-family:var(--mono); font-size:10px; font-weight:800; letter-spacing:.12em;
+    color:#1a1206; background:var(--amber); border-radius:6px; padding:4px 7px; white-space:nowrap;
+  }
+  .objective p{ margin:0; font-size:14.5px; font-weight:650; line-height:1.3; }
+  .dots{ display:flex; gap:5px; margin:0 12px 8px; }
+  .dots i{ flex:1; height:5px; border-radius:3px; background:#26304a; }
+  .dots i.done{ background:var(--green); }
+  .dots i.now{ background:var(--amber); box-shadow:0 0 4px rgba(255,176,46,.35); }
+  .dots{ transition:opacity .6s; }
+  .dots.concealed{ opacity:0; }
+  .objective.note-mode{ background:rgba(245,239,224,.07); border:1px dashed rgba(245,239,224,.35); }
+  .objective.note-mode .step{ background:#f5efe0; color:#4a3a10; transform:rotate(-2deg); }
+  .objective.note-mode p{ font-family:var(--mono); letter-spacing:.04em; }
+
+  /* ---------- Scene ---------- */
+  .scene-wrap{ display:flex; justify-content:center; padding:0 10px; }
+  .scene{
+    position:relative; width:min(100%, calc((100dvh - 300px) * 0.78)); min-width:270px;
+    aspect-ratio:400/515; border-radius:14px; overflow:hidden;
+    border:1px solid #2a3348; box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 14px 34px rgba(0,0,0,.55);
+    background:#131926;
+  }
+  .scene svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .scene .darkness{ position:absolute; inset:0; background:radial-gradient(120% 90% at 50% 30%, rgba(255,150,40,.07) 0%, transparent 45%, rgba(2,4,10,.38) 100%); pointer-events:none; transition:opacity 1.2s; }
+  .frame.powered .scene .darkness{ opacity:.25; }
+  .frame.escaped .scene .darkness{ opacity:0; }
+  .beacon-glow{ position:absolute; top:2%; left:50%; width:180px; height:180px; transform:translate(-50%,-40%);
+    background:radial-gradient(circle, rgba(255,59,48,.5), transparent 65%); pointer-events:none; animation:beacon 1.6s ease-in-out infinite; }
+  .frame.powered .beacon-glow{ background:radial-gradient(circle, rgba(255,176,46,.35), transparent 65%); animation-duration:3.2s; }
+  .frame.escaped .beacon-glow{ display:none; }
+  @keyframes beacon{ 0%,100%{opacity:.25} 50%{opacity:1} }
+  #shutterSlats{ transition:transform 2.6s cubic-bezier(.6,.05,.3,1); }
+  .frame.escaped #shutterSlats{ transform:translateY(-196px); }
+  #chainGroup{ transition:opacity .4s, transform .6s; transform-origin:200px 300px; }
+  .frame.chaincut #chainGroup{ opacity:0; transform:translateY(26px) rotate(6deg); }
+  .lampGlow{ opacity:.34; transition:opacity 1s; }
+  .frame.powered .lampGlow{ opacity:.85; }
+  #meBox{ opacity:0; }
+  .frame.escaped #meBox{ opacity:1; animation:rideOut 3.4s ease-in forwards; }
+  @keyframes rideOut{ 0%{transform:translate(-150px,0)} 55%{transform:translate(0,0)} 100%{transform:translate(0,-120px) scale(.55); opacity:0} }
+  .roller{ transform-origin:center; transform-box:fill-box; }
+  .frame.escaped .roller{ animation:spin .5s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+
+  .hotspot{
+    position:absolute; border:0; background:transparent; padding:0; min-height:44px;
+    border-radius:12px; z-index:5;
+  }
+  .hotspot .tag{
+    position:absolute; left:50%; bottom:2px; transform:translateX(-50%);
+    font-family:var(--mono); font-size:8.5px; font-weight:800; letter-spacing:.14em;
+    color:rgba(232,220,192,.78); background:rgba(8,10,16,.5); border:1px solid rgba(255,176,46,.18);
+    padding:2px 6px; border-radius:20px; white-space:nowrap; pointer-events:none; opacity:.85;
+  }
+  .hotspot:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+  .hotspot .ping{
+    position:absolute; top:8px; right:8px; width:7px; height:7px; border-radius:50%;
+    background:rgba(255,176,46,.85); box-shadow:0 0 0 0 rgba(255,176,46,.35); opacity:0; pointer-events:none;
+  }
+  .hotspot.active .ping{ opacity:.55; animation:ping 3.4s ease-out infinite; }
+  @keyframes ping{ 0%{box-shadow:0 0 0 0 rgba(255,176,46,.32)} 70%{box-shadow:0 0 0 8px rgba(255,176,46,0)} 100%{box-shadow:0 0 0 0 rgba(255,176,46,0)} }
+  .hotspot.decoy{ z-index:6; }
+  .hotspot:active{ background:rgba(255,255,255,.06); }
+
+  /* ---------- Message + inventory ---------- */
+  .message{
+    margin:10px 12px 0; min-height:44px; display:flex; align-items:center; gap:10px;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+  }
+  .message .who{ font-family:var(--mono); font-size:9px; letter-spacing:.16em; color:var(--teal); font-weight:800; white-space:nowrap; }
+  .message p{ margin:0; font-size:14px; line-height:1.35; }
+  .message p b{ color:var(--amber); }
+  .tray{
+    display:flex; gap:8px; align-items:stretch; padding:10px 12px 14px;
+  }
+  .inv{ display:flex; gap:8px; flex:1; }
+  .slot{
+    flex:1; min-width:0; border-radius:10px; border:1px dashed #33405c; background:rgba(22,27,38,.6);
+    color:var(--dim); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:2px; padding:6px 2px; min-height:58px;
+  }
+  .slot svg{ width:26px; height:26px; }
+  .slot span{ font-family:var(--mono); font-size:8px; letter-spacing:.1em; font-weight:700; }
+  .slot.filled{ border:1px solid rgba(46,230,200,.55); background:rgba(46,230,200,.08); color:var(--ink); }
+  .slot.filled svg{ color:var(--teal); }
+  .slot.pop{ animation:pop .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop{ 0%{transform:scale(.7)} 100%{transform:scale(1)} }
+  .hintbtn{
+    border-radius:10px; border:1px solid rgba(255,176,46,.6); background:rgba(255,176,46,.12);
+    color:var(--amber); font-family:var(--mono); font-weight:800; letter-spacing:.1em; font-size:12px;
+    padding:0 14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  }
+  .hintbtn .tier{ display:flex; gap:3px; }
+  .hintbtn .tier i{ width:14px; height:4px; border-radius:2px; background:#4a3a1c; }
+  .hintbtn .tier i.on{ background:var(--amber); }
+
+  /* ---------- Overlays / panels ---------- */
+  .overlay{
+    position:absolute; inset:0; z-index:30; display:none;
+    background:rgba(4,6,11,.72); backdrop-filter:blur(3px);
+    align-items:flex-end; justify-content:center; padding:12px;
+    padding-bottom:max(12px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .overlay.open{ display:flex; }
+  .sheet{
+    width:100%; max-height:94%; overflow-y:auto; overscroll-behavior:contain;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:18px; padding:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,.7);
+    animation:sheetUp .32s cubic-bezier(.2,1.2,.3,1);
+  }
+  @keyframes sheetUp{ from{transform:translateY(36px); opacity:0} to{transform:none; opacity:1} }
+  .sheet-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:6px; }
+  .sheet-head h2{ margin:0; font-size:19px; letter-spacing:.02em; flex:1; }
+  .sheet-head .kicker{ font-family:var(--mono); font-size:9.5px; letter-spacing:.22em; color:var(--amber); font-weight:800; display:block; margin-bottom:3px;}
+  .closebtn{ width:44px; height:44px; flex:none; border-radius:10px; border:1px solid var(--line); background:#121826; color:var(--ink); font-size:17px; }
+  .sheet p.lede{ color:var(--dim); font-size:14px; line-height:1.45; margin:4px 0 12px; }
+  .sheet p.lede b{ color:var(--ink); }
+  .bigbtn{
+    width:100%; border:0; border-radius:12px; padding:14px; font-size:15.5px; font-weight:800; letter-spacing:.04em;
+    background:linear-gradient(180deg,var(--amber),var(--amber2)); color:#241500;
+    box-shadow:0 8px 22px rgba(255,138,0,.35);
+  }
+  .bigbtn:active{ transform:scale(.985); }
+  .bigbtn.teal{ background:linear-gradient(180deg,#3df0d2,#14b894); color:#04241c; box-shadow:0 8px 22px rgba(46,230,200,.3); }
+  .bigbtn.ghost{ background:#121826; color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+  .btnrow{ display:flex; gap:10px; margin-top:12px; }
+  .btnrow .bigbtn{ flex:1; }
+  .shake{ animation:shake .4s; }
+  @keyframes shake{ 0%,100%{transform:none} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* order card + shelf grid */
+  .ordercard{
+    background:var(--card); color:var(--cardink); border-radius:10px; padding:11px 13px;
+    font-family:var(--mono); transform:rotate(-.6deg); box-shadow:0 8px 20px rgba(0,0,0,.45);
+    margin-bottom:12px;
+  }
+  .ordercard .oc-head{ display:flex; justify-content:space-between; font-size:10px; letter-spacing:.16em; font-weight:800; border-bottom:1.5px dashed #b8ab8d; padding-bottom:6px; }
+  .ordercard .oc-items{ display:flex; gap:10px; padding-top:9px; }
+  .oc-item{ flex:1; text-align:center; border:1.5px solid #cbbfa3; border-radius:8px; padding:7px 2px 5px; position:relative; background:#fffaf0; }
+  .oc-item svg{ width:34px; height:34px; color:#3a3428; }
+  .oc-item span{ display:block; font-size:9px; letter-spacing:.1em; font-weight:800; margin-top:2px; }
+  .oc-item.got{ border-color:var(--green); background:#e9f9ee; }
+  .oc-item.got::after{ content:"✓"; position:absolute; top:-9px; right:-6px; width:20px; height:20px; border-radius:50%;
+    background:var(--green); color:#fff; font-size:12px; display:grid; place-items:center; font-weight:900; }
+  .shelfgrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+  .parcel{
+    position:relative; border:1px solid #4a3a24; border-radius:9px; min-height:82px;
+    background:linear-gradient(180deg,#8a6a42,#75562f); color:#2b1f0e;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:8px 2px 6px;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.06), 0 5px 12px rgba(0,0,0,.4);
+  }
+  .parcel::before{ content:""; position:absolute; top:0; bottom:0; left:50%; width:14px; transform:translateX(-50%);
+    background:rgba(60,42,18,.35); }
+  .parcel svg{ width:36px; height:36px; color:#33250f; position:relative; z-index:1; }
+  .parcel .bin{ font-family:var(--mono); font-size:8.5px; font-weight:800; letter-spacing:.12em; background:#f5efe0;
+    border-radius:3px; padding:1.5px 5px; position:relative; z-index:1; }
+  .parcel:active{ transform:scale(.96); }
+  .parcel.taken{ opacity:.35; }
+  .parcel.taken::after{ content:"✓ PICKED"; position:absolute; inset:auto 4px 4px auto; font-family:var(--mono);
+    font-size:8px; font-weight:900; color:#0c5a2c; background:#bff0cf; padding:2px 5px; border-radius:4px; z-index:2; }
+
+  /* scale */
+  .scalebox{ background:#0d1220; border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center; margin-bottom:12px; }
+  .scale-read{ font-family:var(--mono); font-size:40px; font-weight:800; color:var(--teal); font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(46,230,200,.45); line-height:1; }
+  .scale-read small{ font-size:15px; color:var(--dim); }
+  .scale-sub{ font-family:var(--mono); font-size:10px; letter-spacing:.18em; color:var(--dim); margin-top:6px; }
+  .weighrow{ display:flex; gap:9px; }
+  .weighbox{
+    flex:1; border-radius:10px; border:1px solid #4a3a24; min-height:104px; padding:10px 4px;
+    background:linear-gradient(180deg,#93744a,#7c5e36); color:#2b1f0e; position:relative;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  }
+  .weighbox svg{ width:34px; height:34px; color:#33250f; }
+  .weighbox b{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; }
+  .weighbox .mani{ font-family:var(--mono); font-size:10px; background:#f5efe0; border-radius:4px; padding:2px 6px; font-weight:700; }
+  .weighbox .seen{ font-family:var(--mono); font-size:10px; font-weight:800; color:#123; background:rgba(255,255,255,.55); border-radius:4px; padding:2px 6px; display:none; }
+  .weighbox.weighed .seen{ display:block; }
+  .weighbox.selected{ outline:3px solid var(--teal); outline-offset:2px; }
+  .labelzoom{
+    display:none; margin-top:12px; background:var(--card); color:var(--cardink); border-radius:10px; padding:13px;
+    font-family:var(--mono); transform:rotate(.7deg); box-shadow:0 10px 24px rgba(0,0,0,.5);
+  }
+  .labelzoom.show{ display:block; animation:pop .4s cubic-bezier(.2,1.6,.4,1); }
+  .labelzoom .lz-head{ font-size:9.5px; letter-spacing:.2em; font-weight:800; color:#8a2b20; }
+  .labelzoom .lz-code{ font-size:34px; font-weight:900; letter-spacing:.18em; margin:3px 0; }
+  .labelzoom .lz-sub{ font-size:11.5px; line-height:1.45; }
+
+  /* keypad */
+  .sop{ background:#f7e9b8; color:#4a3a10; border-radius:8px; padding:10px 12px; font-family:var(--mono);
+    font-size:12px; line-height:1.5; transform:rotate(-.8deg); margin-bottom:12px; box-shadow:0 6px 16px rgba(0,0,0,.4); }
+  .sop b{ letter-spacing:.1em; }
+  .code-dots{ display:flex; gap:10px; justify-content:center; margin:6px 0 14px; }
+  .code-dots i{ width:52px; height:62px; border-radius:10px; border:2px solid var(--line); background:#0d1220;
+    display:grid; place-items:center; font-family:var(--mono); font-size:30px; font-weight:900; color:var(--amber); font-style:normal; }
+  .keypad{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+  .key{ border-radius:11px; border:1px solid var(--line); background:#121826; color:var(--ink);
+    font-family:var(--mono); font-size:21px; font-weight:800; min-height:56px; }
+  .key:active{ background:#1e2a44; transform:scale(.96); }
+  .key.fn{ font-size:12px; letter-spacing:.1em; color:var(--dim); }
+
+  /* scan panel */
+  .highshelf{ position:relative; background:linear-gradient(180deg,#1a2130,#121826); border:1px solid var(--line);
+    border-radius:12px; padding:12px; overflow:hidden; margin-bottom:12px; }
+  .laser{ position:absolute; left:0; right:0; top:8%; height:3px; background:var(--red);
+    box-shadow:0 0 14px 3px rgba(255,59,48,.75); opacity:0; pointer-events:none; z-index:3; }
+  .laser.sweep{ opacity:1; animation:sweep 1.5s ease-in-out; }
+  @keyframes sweep{ 0%{top:6%} 55%{top:88%} 100%{top:34%} }
+  .hs-row{ display:flex; gap:8px; margin-bottom:8px; }
+  .hs-row:last-child{ margin-bottom:0; }
+  .hs-box{ flex:1; min-height:62px; border-radius:7px; border:1px solid #4a3a24; position:relative;
+    background:linear-gradient(180deg,#8a6a42,#70552e); color:#f5efe0; font-family:var(--mono);
+    font-size:9px; font-weight:800; letter-spacing:.1em; display:flex; align-items:flex-end; justify-content:center; padding-bottom:6px; }
+  .hs-box::before{ content:""; position:absolute; top:8px; left:50%; transform:translateX(-50%); width:34px; height:16px;
+    background:repeating-linear-gradient(90deg,#f5efe0 0 2px, transparent 2px 5px); border-radius:2px; opacity:.85; }
+  .hs-box.target{ outline:3px solid var(--red); outline-offset:2px; animation:targetPulse .8s ease-in-out infinite alternate; }
+  @keyframes targetPulse{ from{box-shadow:0 0 0 0 rgba(255,59,48,.0)} to{box-shadow:0 0 22px 4px rgba(255,59,48,.65)} }
+  .hs-box.wobble{ animation:wobble .45s; }
+  @keyframes wobble{ 0%,100%{transform:none} 30%{transform:rotate(-3.5deg) translateY(2px)} 65%{transform:rotate(3deg)} }
+  .hs-box.fallen{ visibility:hidden; }
+  .fallen-box{ display:none; margin-top:10px; border-radius:10px; border:1px dashed rgba(255,176,46,.6);
+    background:rgba(255,176,46,.08); padding:12px; text-align:center; font-size:14px; }
+  .fallen-box.show{ display:block; animation:pop .45s cubic-bezier(.2,1.6,.4,1); }
+
+  /* breakers */
+  .note-card{ background:var(--card); color:var(--cardink); border-radius:10px; padding:11px 13px; font-family:var(--mono);
+    margin-bottom:12px; transform:rotate(.6deg); box-shadow:0 8px 20px rgba(0,0,0,.45); }
+  .note-card .nc-head{ font-size:9.5px; letter-spacing:.2em; font-weight:800; color:#8a2b20; }
+  .note-card .nc-seq{ display:flex; align-items:center; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .nc-step{ display:flex; flex-direction:column; align-items:center; gap:1px; background:#fffaf0; border:1.5px solid #cbbfa3;
+    border-radius:8px; padding:6px 8px 4px; }
+  .nc-step svg{ width:26px; height:26px; color:#3a3428; }
+  .nc-step span{ font-size:8px; font-weight:900; letter-spacing:.1em; }
+  .nc-arrow{ font-weight:900; color:#8a7a55; }
+  .fuse-row{ display:flex; align-items:center; gap:10px; background:#0d1220; border:1px solid var(--line);
+    border-radius:11px; padding:11px 13px; margin-bottom:12px; }
+  .fuse-slot{ width:64px; height:30px; border-radius:7px; border:2px dashed #3d4a68; display:grid; place-items:center;
+    font-family:var(--mono); font-size:9px; letter-spacing:.14em; color:var(--dim); flex:none; }
+  .fuse-slot.in{ border:2px solid var(--teal); background:rgba(46,230,200,.14); color:var(--teal); font-weight:900; }
+  .fuse-row p{ margin:0; font-size:13.5px; color:var(--dim); flex:1; line-height:1.4; }
+  .fuse-row p b{ color:var(--ink); }
+  .fuse-row .bigbtn{ width:auto; padding:11px 14px; font-size:13px; }
+  .breakers{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .breaker{ border-radius:12px; border:1px solid var(--line); background:#121826; color:var(--ink);
+    padding:13px 8px 11px; display:flex; flex-direction:column; align-items:center; gap:5px; position:relative; }
+  .breaker svg{ width:34px; height:34px; color:var(--dim); }
+  .breaker b{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; }
+  .breaker .switch{ width:34px; height:52px; border-radius:8px; background:#0a0f1a; border:1px solid #33405c; position:relative; }
+  .breaker .switch::after{ content:""; position:absolute; left:4px; right:4px; height:22px; bottom:4px; border-radius:5px;
+    background:linear-gradient(180deg,#5a6a8a,#3a4763); transition:all .18s; }
+  .breaker.on{ border-color:rgba(55,214,122,.7); background:rgba(55,214,122,.08); }
+  .breaker.on svg{ color:var(--green); }
+  .breaker.on .switch::after{ bottom:auto; top:4px; background:linear-gradient(180deg,#57e88f,#1fa855); box-shadow:0 0 12px rgba(55,214,122,.7); }
+  .breaker .led{ position:absolute; top:9px; right:9px; width:9px; height:9px; border-radius:50%; background:#39445e; }
+  .breaker.on .led{ background:var(--green); box-shadow:0 0 9px var(--green); }
+  .breaker.spark{ animation:sparkShake .35s; }
+  @keyframes sparkShake{ 0%,100%{transform:none} 20%{transform:translate(3px,-2px)} 45%{transform:translate(-4px,2px)} 70%{transform:translate(3px,1px)} }
+
+  /* generic reveal / cabinet / chain / printer */
+  .reveal{ text-align:center; padding:8px 0 2px; }
+  .reveal .big-ico{ width:92px; height:92px; margin:0 auto 8px; border-radius:20px; display:grid; place-items:center;
+    background:rgba(46,230,200,.1); border:1px solid rgba(46,230,200,.5); animation:pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .reveal .big-ico svg{ width:56px; height:56px; color:var(--teal); }
+  .reveal h3{ margin:0 0 4px; font-size:18px; }
+  .reveal p{ margin:0 0 12px; color:var(--dim); font-size:14px; line-height:1.45; }
+  .lockline{ display:flex; align-items:center; gap:9px; background:#0d1220; border:1px solid var(--line);
+    border-radius:11px; padding:12px 13px; font-size:14px; line-height:1.45; margin-bottom:12px; }
+  .lockline .dot{ width:11px; height:11px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); flex:none; }
+  .lockline.open .dot{ background:var(--green); box-shadow:0 0 10px var(--green); }
+  .chain-stage{ background:linear-gradient(180deg,#232c40,#161d2c); border:1px solid var(--line); border-radius:12px;
+    padding:18px 12px; text-align:center; margin-bottom:12px; position:relative; overflow:hidden; }
+  .chain-stage .links{ font-size:30px; letter-spacing:2px; color:#aeb9cf; font-family:var(--mono); font-weight:900;
+    text-shadow:0 3px 0 rgba(0,0,0,.5); }
+  .chain-stage .padlock{ width:74px; height:74px; margin:6px auto 2px; color:var(--amber); }
+  .chain-stage.cut .links{ opacity:.25; transform:translateY(14px) rotate(-4deg); }
+  .chain-stage .links, .chain-stage .padlock{ transition:all .5s; }
+  .chain-stage.cut .padlock{ transform:translateY(30px) rotate(24deg); opacity:.35; }
+  .crackbar{ height:8px; border-radius:4px; background:#0d1220; border:1px solid var(--line); overflow:hidden; margin-top:12px; }
+  .crackbar i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--amber),var(--red)); transition:width .3s; }
+
+  .printer-screen{ background:#07130f; border:1px solid rgba(46,230,200,.45); border-radius:12px; padding:13px;
+    font-family:var(--mono); color:var(--teal); margin-bottom:12px; box-shadow:inset 0 0 24px rgba(46,230,200,.12); }
+  .printer-screen.dark{ background:#0a0d14; border-color:var(--line); color:var(--dim); box-shadow:none; text-align:center; padding:26px 13px; }
+  .printer-screen .ps-row{ display:flex; justify-content:space-between; font-size:13px; padding:4px 0; letter-spacing:.06em; }
+  .printer-screen .ps-row b{ color:#d8fff4; }
+  .printer-screen .ps-head{ font-size:10px; letter-spacing:.24em; color:#7fd8c4; border-bottom:1px dashed rgba(46,230,200,.4); padding-bottom:7px; margin-bottom:5px; font-weight:800;}
+  .chips{ display:flex; gap:8px; margin:4px 0 12px; }
+  .chipbtn{ flex:1; border-radius:10px; border:1.5px solid var(--line); background:#121826; color:var(--dim);
+    font-family:var(--mono); font-weight:800; font-size:12px; letter-spacing:.06em; padding:12px 4px; min-height:52px; }
+  .chipbtn.sel{ border-color:var(--amber); color:var(--amber); background:rgba(255,176,46,.12); }
+  .printed-label{ display:none; background:#fff; color:#161616; border-radius:8px; padding:13px 15px; font-family:var(--mono);
+    margin-bottom:12px; box-shadow:0 12px 28px rgba(0,0,0,.55); transform:rotate(-1deg); }
+  .printed-label.show{ display:block; animation:printOut .7s cubic-bezier(.2,1.2,.3,1); }
+  @keyframes printOut{ from{transform:translateY(-26px) rotate(-1deg); opacity:0} to{transform:rotate(-1deg); opacity:1} }
+  .printed-label .pl-head{ display:flex; justify-content:space-between; font-size:10px; font-weight:900; letter-spacing:.18em; }
+  .printed-label .pl-contents{ font-size:30px; font-weight:900; letter-spacing:.06em; margin:5px 0 2px; }
+  .printed-label .pl-sub{ font-size:11.5px; line-height:1.5; }
+  .barcode{ height:38px; margin-top:9px; background:repeating-linear-gradient(90deg,#161616 0 3px,transparent 3px 5px,#161616 5px 6px,transparent 6px 10px,#161616 10px 13px,transparent 13px 15px); }
+  .scan-result{ display:none; text-align:center; font-family:var(--mono); font-weight:900; letter-spacing:.1em;
+    border-radius:10px; padding:12px; margin-bottom:12px; font-size:14px; line-height:1.5; }
+  .scan-result.err{ display:block; color:#ffb3ad; background:rgba(255,59,48,.13); border:1px solid rgba(255,59,48,.55); }
+  .scan-result.ok{ display:block; color:#b9f4cd; background:rgba(55,214,122,.13); border:1px solid rgba(55,214,122,.6); }
+
+  /* ---------- Intro / ending ---------- */
+  .fullscreen{
+    position:absolute; inset:0; z-index:50; display:flex; flex-direction:column;
+    padding:22px 20px; padding-bottom:max(20px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow-y:auto;
+  }
+  #intro{ background:radial-gradient(600px 340px at 50% 6%, rgba(255,59,48,.2), transparent 65%), linear-gradient(180deg,#131a29,#070a11 72%); }
+  #intro .spacer{ flex:1; min-height:24px; }
+  .intro-shutter{ position:relative; flex:none; height:min(37dvh,340px); min-height:150px; margin:-22px -20px 8px; opacity:.95;
+    background:
+      radial-gradient(circle at 50% 14%, rgba(255,59,48,.85) 0 9px, rgba(255,59,48,.25) 10px 30px, transparent 62px),
+      repeating-linear-gradient(180deg,#46536e 0 17px,#2c3548 17px 21px);
+    border-bottom:7px solid #171e2c; box-shadow:0 18px 34px rgba(0,0,0,.6);
+    animation:slam .7s cubic-bezier(.7,0,.9,.4) both .25s; }
+  .intro-shutter::after{ content:"DOCK 4 · OUTGOING ONLY"; position:absolute; left:0; right:0; bottom:16px; text-align:center;
+    font-family:var(--mono); font-size:11px; font-weight:900; letter-spacing:.34em; color:#ffb02e; }
+  @keyframes slam{ from{transform:translateY(-102%)} 78%{transform:translateY(1.5%)} to{transform:none} }
+  .intro-tag{ font-family:var(--mono); font-size:10.5px; letter-spacing:.3em; color:var(--amber); font-weight:800; }
+  #intro h1{ margin:8px 0 2px; font-size:clamp(38px,11vw,54px); line-height:.98; letter-spacing:.01em; font-weight:900; }
+  #intro h1 .thin{ display:block; color:var(--amber); font-size:.52em; letter-spacing:.34em; margin-top:6px; }
+  .intro-line{ font-size:17.5px; line-height:1.5; margin:16px 0 6px; max-width:36ch; }
+  .intro-line b{ color:var(--amber); }
+  .intro-note{ background:#f5efe0; color:#2b2416; border-radius:4px; padding:16px 18px 13px; margin:20px 0 20px;
+    transform:rotate(-1.4deg); box-shadow:0 14px 30px rgba(0,0,0,.55); max-width:330px; position:relative; }
+  .intro-note::before{ content:""; position:absolute; top:-11px; left:50%; transform:translateX(-50%) rotate(2deg);
+    width:92px; height:22px; background:rgba(255,214,120,.55); border-left:1px dashed rgba(120,90,20,.35); border-right:1px dashed rgba(120,90,20,.35); }
+  .intro-note .in-small{ font-family:var(--mono); font-size:10.5px; letter-spacing:.24em; font-weight:800; color:#8a6a2a; }
+  .intro-note .in-big{ font-family:var(--mono); font-size:44px; font-weight:900; line-height:1.05; letter-spacing:.02em; }
+  .intro-note .in-big u{ text-decoration-color:#c63a2a; text-decoration-thickness:4px; text-underline-offset:5px; }
+  .intro-note .in-sub{ font-size:13px; color:#5c5138; margin-top:5px; }
+  .roster-card{ background:var(--card); color:var(--cardink); border-radius:10px; padding:13px 15px; font-family:var(--mono);
+    transform:rotate(.6deg); box-shadow:0 8px 20px rgba(0,0,0,.45); margin-bottom:12px; }
+  .roster-card .rc-head{ font-size:10px; letter-spacing:.2em; font-weight:800; color:#8a2b20; border-bottom:1.5px dashed #b8ab8d; padding-bottom:7px; }
+  .roster-row{ display:flex; justify-content:space-between; align-items:center; font-size:13.5px; padding:7px 0; border-bottom:1px solid #e2d7bd; }
+  .roster-row:last-of-type{ border-bottom:0; }
+  .circled{ border:2.5px solid #c63a2a; border-radius:50%; padding:2px 10px; font-weight:900; color:#8a2b20; transform:rotate(-3deg); display:inline-block; }
+  .roster-scribble{ font-size:12.5px; line-height:1.55; color:#5c5138; margin-top:9px; }
+  #ending{ display:none; background:radial-gradient(560px 320px at 50% 0%, rgba(255,157,92,.28), transparent 65%), linear-gradient(180deg, rgba(16,12,8,.97), rgba(5,7,11,.98) 55%); align-items:stretch; }
+  #ending.open{ display:flex; }
+  .end-card{ margin:auto 0; text-align:center; }
+  .end-verified{ font-family:var(--mono); letter-spacing:.26em; color:var(--green); font-weight:900; font-size:13px; }
+  .end-order{ font-size:clamp(40px,12vw,58px); font-weight:900; margin:6px 0 2px; color:#eafff1; }
+  .end-route{ font-family:var(--mono); color:var(--dim); letter-spacing:.2em; font-size:11px; }
+  .end-safe{ font-size:clamp(24px,7vw,32px); font-weight:900; letter-spacing:.08em; color:var(--amber); margin:20px 0 4px; }
+  .end-stats{ display:flex; gap:9px; margin:16px 0 6px; }
+  .end-stats div{ flex:1; background:rgba(18,24,38,.9); border:1px solid var(--line); border-radius:12px; padding:11px 4px; }
+  .end-stats b{ display:block; font-size:21px; font-family:var(--mono); }
+  .end-stats span{ font-size:9px; letter-spacing:.18em; color:var(--dim); font-family:var(--mono); font-weight:800; }
+  .grade-stamp{ display:inline-grid; place-items:center; width:76px; height:76px; border:4px solid var(--amber);
+    border-radius:14px; color:var(--amber); font-size:44px; font-weight:900; transform:rotate(-9deg);
+    margin:14px auto 2px; box-shadow:0 0 0 2px rgba(255,176,46,.25) inset; font-family:var(--mono); }
+  .bubblewrap{ margin:16px 0 4px; }
+  .bubblewrap p{ font-family:var(--mono); font-size:10px; letter-spacing:.2em; color:var(--dim); margin:0 0 8px; font-weight:800;}
+  .bubbles{ display:grid; grid-template-columns:repeat(8,1fr); gap:6px; max-width:340px; margin:0 auto; }
+  .bubble{ aspect-ratio:1; min-height:36px; border-radius:50%; border:1px solid rgba(180,220,255,.5);
+    background:radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(150,200,255,.28) 55%, rgba(90,140,220,.18));
+    padding:0; }
+  .bubble.popped{ background:rgba(120,150,200,.12); border-color:rgba(140,170,220,.25); transform:scale(.82); }
+  .objective p{ flex:1; }
+  .tokencount{
+    font-family:var(--mono); font-size:11px; font-weight:800; color:var(--amber);
+    border:1px solid rgba(255,176,46,.45); border-radius:20px; padding:3px 8px; white-space:nowrap;
+    background:rgba(8,10,16,.45);
+  }
+  .token{
+    position:absolute; z-index:7; width:44px; height:44px; min-height:44px; padding:0;
+    border:0; background:transparent; transform:translate(-50%,-50%);
+    display:grid; place-items:center;
+  }
+  .token .coin{
+    width:17px; height:17px; border-radius:50%; display:grid; place-items:center;
+    font-family:var(--mono); font-size:9px; font-weight:900; color:#5a3d00;
+    background:radial-gradient(circle at 35% 30%, #ffe9a8, #ffb02e 55%, #b97a08);
+    border:1.5px solid #8a5c00; box-shadow:0 0 7px rgba(255,176,46,.55), inset 0 0 0 2px rgba(255,255,255,.25);
+    opacity:.72; animation:tokenGlint 3.8s ease-in-out infinite;
+  }
+  .token:active .coin{ transform:scale(1.25); opacity:1; }
+  .token.got{ display:none; }
+  @keyframes tokenGlint{ 0%,100%{opacity:.5} 50%{opacity:.9} }
+  .save-note{ color:var(--dim); font-size:13.5px; line-height:1.45; margin:0 0 10px; }
+  .intro-optional{ color:var(--dim); font-size:12.5px; text-align:center; margin:12px 0 0; }
+  #startOverBtn{ margin-top:10px; }
+  .end-tokens{
+    font-family:var(--mono); font-size:13px; font-weight:800; letter-spacing:.14em;
+    color:var(--amber); margin-top:10px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+
+  <!-- HUD -->
+  <header class="hud">
+    <div class="brand">LOCKED IN<small>NIGHT SHIFT · DOCK 4</small></div>
+    <div class="spacer"></div>
+    <div class="chip truck"><b id="truckClock">6:00</b><span>TRUCK IN</span></div>
+    <div class="chip"><b id="elapsedClock">0:00</b><span>YOUR TIME</span></div>
+    <button class="langbtn langToggle" data-no-i18n aria-label="切换到中文">中文</button>
+    <button class="iconbtn" id="muteBtn" aria-label="Toggle sound">🔊</button>
+  </header>
+
+  <div class="objective note-mode" id="objectiveBar">
+    <span class="step" id="stepBadge">A NOTE</span>
+    <p id="objectiveText">LAST TRUCK 6:00</p>
+    <span class="tokencount" id="tokenCount" aria-label="Hidden tokens">◉ 0/3</span>
+  </div>
+  <div class="dots concealed" id="progressDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- Scene -->
+  <div class="scene-wrap">
+    <div class="scene" id="scene">
+      <svg viewBox="0 0 400 515" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#232c40"/><stop offset="1" stop-color="#161d2c"/>
+          </linearGradient>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1c2436"/><stop offset="1" stop-color="#0d1119"/>
+          </linearGradient>
+          <linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd98a"/><stop offset=".55" stop-color="#ff9d5c"/><stop offset="1" stop-color="#c65b3a"/>
+          </linearGradient>
+          <radialGradient id="lampLight" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#ffe2a8" stop-opacity=".9"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect x="0" y="0" width="400" height="380" fill="url(#wall)"/>
+        <polygon points="0,380 400,380 400,515 0,515" fill="url(#floor)"/>
+        <g stroke="#2e3a55" stroke-width="2">
+          <line x1="0" y1="60" x2="400" y2="60"/><line x1="0" y1="380" x2="400" y2="380"/>
+        </g>
+        <!-- hanging lamps -->
+        <g>
+          <line x1="80" y1="0" x2="80" y2="34" stroke="#39445e" stroke-width="3"/>
+          <line x1="320" y1="0" x2="320" y2="34" stroke="#39445e" stroke-width="3"/>
+          <path d="M62 52 L80 32 L98 52 Z" fill="#2c3548"/><path d="M302 52 L320 32 L338 52 Z" fill="#2c3548"/>
+          <ellipse class="lampGlow" cx="80" cy="95" rx="72" ry="52" fill="url(#lampLight)"/>
+          <ellipse class="lampGlow" cx="320" cy="95" rx="72" ry="52" fill="url(#lampLight)"/>
+          <circle cx="80" cy="54" r="6" fill="#ffd98a"/><circle cx="320" cy="54" r="6" fill="#ffd98a"/>
+        </g>
+        <!-- shutter + dawn behind -->
+        <rect x="118" y="86" width="164" height="252" fill="url(#dawn)"/>
+        <circle cx="200" cy="300" r="34" fill="#fff3cf" opacity=".9"/>
+        <rect x="110" y="78" width="180" height="268" fill="none" stroke="#39445e" stroke-width="8"/>
+        <g id="shutterSlats">
+          <g fill="#46536e">
+            <rect x="118" y="86" width="164" height="252"/>
+          </g>
+          <g stroke="#2c3548" stroke-width="3">
+            <line x1="118" y1="104" x2="282" y2="104"/><line x1="118" y1="122" x2="282" y2="122"/>
+            <line x1="118" y1="140" x2="282" y2="140"/><line x1="118" y1="158" x2="282" y2="158"/>
+            <line x1="118" y1="176" x2="282" y2="176"/><line x1="118" y1="194" x2="282" y2="194"/>
+            <line x1="118" y1="212" x2="282" y2="212"/><line x1="118" y1="230" x2="282" y2="230"/>
+            <line x1="118" y1="248" x2="282" y2="248"/><line x1="118" y1="266" x2="282" y2="266"/>
+            <line x1="118" y1="284" x2="282" y2="284"/><line x1="118" y1="302" x2="282" y2="302"/>
+            <line x1="118" y1="320" x2="282" y2="320"/>
+          </g>
+          <rect x="118" y="322" width="164" height="16" fill="#333e55"/>
+          <text x="200" y="200" text-anchor="middle" font-family="monospace" font-size="17" font-weight="900" fill="#ffb02e" letter-spacing="3">DOCK 4</text>
+          <text x="200" y="222" text-anchor="middle" font-family="monospace" font-size="9" fill="#c8d2e4" letter-spacing="2">OUTGOING ONLY</text>
+        </g>
+        <!-- beacon -->
+        <rect x="188" y="58" width="24" height="10" rx="3" fill="#2c3548"/>
+        <circle cx="200" cy="52" r="10" fill="#ff3b30"/>
+        <circle cx="196" cy="48" r="3.5" fill="#ffc9c4"/>
+        <!-- chain -->
+        <g id="chainGroup">
+          <path d="M128 330 Q200 356 272 330" fill="none" stroke="#aeb9cf" stroke-width="6" stroke-dasharray="9 6" stroke-linecap="round"/>
+          <rect x="186" y="338" width="28" height="24" rx="5" fill="#ffb02e"/>
+          <path d="M191 338 v-6 a9 9 0 0 1 18 0 v6" fill="none" stroke="#c8d2e4" stroke-width="5"/>
+          <circle cx="200" cy="350" r="4" fill="#5a3d00"/>
+        </g>
+        <!-- left shelf -->
+        <g>
+          <rect x="6" y="96" width="92" height="252" fill="#141b29" stroke="#39445e" stroke-width="3"/>
+          <g stroke="#39445e" stroke-width="4"><line x1="6" y1="160" x2="98" y2="160"/><line x1="6" y1="224" x2="98" y2="224"/><line x1="6" y1="288" x2="98" y2="288"/></g>
+          <g>
+            <rect x="14" y="116" width="34" height="40" fill="#8a6a42"/><rect x="54" y="108" width="36" height="48" fill="#75562f"/>
+            <rect x="14" y="182" width="38" height="38" fill="#93744a"/><rect x="58" y="176" width="32" height="44" fill="#6b4e2a"/>
+            <rect x="14" y="246" width="32" height="38" fill="#75562f"/><rect x="52" y="240" width="38" height="44" fill="#8a6a42"/>
+            <rect x="14" y="304" width="36" height="40" fill="#6b4e2a"/><rect x="56" y="308" width="34" height="36" fill="#93744a"/>
+          </g>
+          <g fill="#f5efe0" opacity=".9">
+            <rect x="24" y="130" width="14" height="9"/><rect x="64" y="124" width="14" height="9"/>
+            <rect x="25" y="195" width="14" height="9"/><rect x="63" y="255" width="14" height="9"/>
+          </g>
+        </g>
+        <!-- right shelf -->
+        <g>
+          <rect x="302" y="96" width="92" height="252" fill="#141b29" stroke="#39445e" stroke-width="3"/>
+          <g stroke="#39445e" stroke-width="4"><line x1="302" y1="160" x2="394" y2="160"/><line x1="302" y1="224" x2="394" y2="224"/><line x1="302" y1="288" x2="394" y2="288"/></g>
+          <g>
+            <rect x="310" y="110" width="36" height="46" fill="#75562f"/><rect x="352" y="118" width="34" height="38" fill="#8a6a42"/>
+            <rect x="310" y="178" width="32" height="42" fill="#6b4e2a"/><rect x="348" y="184" width="38" height="36" fill="#93744a"/>
+            <rect x="310" y="242" width="38" height="42" fill="#8a6a42"/><rect x="354" y="248" width="32" height="36" fill="#75562f"/>
+            <rect x="310" y="306" width="34" height="38" fill="#93744a"/><rect x="350" y="302" width="36" height="42" fill="#6b4e2a"/>
+          </g>
+          <g fill="#f5efe0" opacity=".9">
+            <rect x="320" y="126" width="14" height="9"/><rect x="359" y="196" width="14" height="9"/>
+            <rect x="321" y="256" width="14" height="9"/><rect x="360" y="318" width="14" height="9"/>
+          </g>
+        </g>
+        <!-- shift roster pinned on the wall, one date circled -->
+        <g transform="rotate(-3 33 78)">
+          <rect x="10" y="60" width="46" height="36" rx="2" fill="#e9e1cb"/>
+          <text x="33" y="70" text-anchor="middle" font-family="monospace" font-size="7" font-weight="900" fill="#8a2b20" letter-spacing="1">SHIFT</text>
+          <g stroke="#b8ab8d" stroke-width="2"><line x1="16" y1="76" x2="50" y2="76"/><line x1="16" y1="82" x2="50" y2="82"/><line x1="16" y1="88" x2="42" y2="88"/></g>
+          <ellipse cx="41" cy="82" rx="10" ry="5.5" fill="none" stroke="#c63a2a" stroke-width="2"/>
+        </g>
+        <!-- dead wall button beside the shutter -->
+        <g>
+          <rect x="285" y="276" width="17" height="32" rx="3" fill="#39445e" stroke="#46536e" stroke-width="1.5"/>
+          <circle cx="293.5" cy="288" r="5.5" fill="#7a423a" stroke="#2c3548" stroke-width="1.5"/>
+          <text x="293.5" y="304" text-anchor="middle" font-family="monospace" font-size="5.5" font-weight="900" fill="#9aa5b8">OPEN</text>
+        </g>
+        <!-- electrical panel (right wall, above tool cabinet) -->
+        <g>
+          <rect x="316" y="356" width="66" height="52" rx="5" fill="#2c3548" stroke="#46536e" stroke-width="2"/>
+          <path d="M354 364 L342 386 h9 L346 400 L362 378 h-9 L358 364 Z" fill="#ffb02e"/>
+        </g>
+        <!-- returns cabinet (left bottom) -->
+        <g>
+          <rect x="14" y="362" width="78" height="92" rx="6" fill="#33405c" stroke="#46536e" stroke-width="2"/>
+          <line x1="53" y1="362" x2="53" y2="454" stroke="#232c40" stroke-width="3"/>
+          <circle cx="46" cy="410" r="3.5" fill="#c8d2e4"/><circle cx="60" cy="410" r="3.5" fill="#c8d2e4"/>
+          <rect x="24" y="374" width="58" height="20" rx="3" fill="#f7e9b8"/>
+          <text x="53" y="388" text-anchor="middle" font-family="monospace" font-size="10" font-weight="900" fill="#4a3a10">RETURNS</text>
+        </g>
+        <!-- tool cabinet (right bottom) -->
+        <g>
+          <rect x="308" y="414" width="78" height="52" rx="6" fill="#5a2e28" stroke="#7a423a" stroke-width="2"/>
+          <line x1="308" y1="431" x2="386" y2="431" stroke="#3d1e1a" stroke-width="3"/>
+          <line x1="308" y1="448" x2="386" y2="448" stroke="#3d1e1a" stroke-width="3"/>
+          <rect x="336" y="421" width="22" height="5" rx="2.5" fill="#c8d2e4"/>
+          <rect x="336" y="438" width="22" height="5" rx="2.5" fill="#c8d2e4"/>
+          <circle cx="376" cy="423" r="4" fill="#ff3b30" id="toolLockLed"/>
+        </g>
+        <!-- packing bench -->
+        <g>
+          <rect x="118" y="392" width="164" height="14" rx="3" fill="#4a3a24"/>
+          <rect x="128" y="406" width="10" height="46" fill="#33405c"/><rect x="262" y="406" width="10" height="46" fill="#33405c"/>
+          <rect x="132" y="356" width="52" height="36" fill="#8a6a42"/>
+          <rect x="150" y="366" width="16" height="10" fill="#f5efe0"/>
+          <rect x="196" y="376" width="44" height="16" rx="3" fill="#232c40" stroke="#46536e" stroke-width="2"/>
+          <rect x="202" y="380" width="20" height="8" fill="#2ee6c8" opacity=".8"/>
+          <rect x="248" y="362" width="30" height="30" rx="4" fill="#2c3548" stroke="#46536e" stroke-width="2"/>
+          <rect x="254" y="352" width="18" height="14" fill="#f5efe0"/>
+        </g>
+        <!-- conveyor -->
+        <g>
+          <rect x="0" y="466" width="400" height="34" fill="#141b29"/>
+          <g fill="#33405c" stroke="#46536e" stroke-width="2">
+            <circle class="roller" cx="26" cy="483" r="11"/><circle class="roller" cx="66" cy="483" r="11"/>
+            <circle class="roller" cx="106" cy="483" r="11"/><circle class="roller" cx="146" cy="483" r="11"/>
+            <circle class="roller" cx="186" cy="483" r="11"/><circle class="roller" cx="226" cy="483" r="11"/>
+            <circle class="roller" cx="266" cy="483" r="11"/><circle class="roller" cx="306" cy="483" r="11"/>
+            <circle class="roller" cx="346" cy="483" r="11"/><circle class="roller" cx="382" cy="483" r="11"/>
+          </g>
+          <g id="meBox">
+            <rect x="158" y="404" width="84" height="64" rx="6" fill="#a37c4c" stroke="#75562f" stroke-width="3"/>
+            <rect x="192" y="404" width="16" height="64" fill="rgba(60,42,18,.35)"/>
+            <rect x="168" y="418" width="64" height="38" rx="4" fill="#ffffff"/>
+            <text x="200" y="436" text-anchor="middle" font-family="monospace" font-size="10" font-weight="900" fill="#161616">CONTENTS:</text>
+            <text x="200" y="452" text-anchor="middle" font-family="monospace" font-size="17" font-weight="900" fill="#161616">ME</text>
+          </g>
+        </g>
+        <!-- pallet with a tag that doesn't match its stencil -->
+        <g>
+          <g fill="#6b4e2a"><rect x="104" y="444" width="84" height="6"/><rect x="104" y="454" width="84" height="6"/></g>
+          <g fill="#543c1e"><rect x="110" y="450" width="10" height="5"/><rect x="140" y="450" width="10" height="5"/><rect x="170" y="450" width="10" height="5"/></g>
+          <rect x="112" y="430" width="34" height="15" rx="2" fill="#f5efe0" transform="rotate(-4 129 437)"/>
+          <text x="129" y="441" text-anchor="middle" font-family="monospace" font-size="9" font-weight="900" fill="#4a3a10" transform="rotate(-4 129 437)">P-214</text>
+          <text x="168" y="459" text-anchor="middle" font-family="monospace" font-size="10" font-weight="900" fill="#c8b58a">241</text>
+        </g>
+        <!-- empty box, flaps open, on the conveyor corner -->
+        <g>
+          <polygon points="322,462 312,448 340,448 348,462" fill="#93744a"/>
+          <polygon points="384,462 394,448 366,448 358,462" fill="#75562f"/>
+          <rect x="322" y="462" width="62" height="38" fill="#8a6a42"/>
+          <rect x="330" y="462" width="46" height="9" fill="#241a0c"/>
+          <rect x="348" y="462" width="10" height="38" fill="rgba(60,42,18,.35)"/>
+        </g>
+      </svg>
+      <div class="darkness"></div>
+      <div class="beacon-glow"></div>
+
+      <button class="hotspot" id="hsShelves" style="left:1%;top:17%;width:25%;height:52%" aria-label="Shelves"><span class="ping"></span><span class="tag">SHELVES</span></button>
+      <button class="hotspot" id="hsShutter" style="left:27%;top:15%;width:46%;height:56%" aria-label="Shutter door"><span class="ping"></span><span class="tag">SHUTTER</span></button>
+      <button class="hotspot" id="hsShelvesR" style="left:74%;top:17%;width:25%;height:52%" aria-label="Shelves right"><span class="ping"></span><span class="tag">SHELVES</span></button>
+      <button class="hotspot" id="hsReturns" style="left:1%;top:69%;width:23%;height:20%" aria-label="Returns cabinet"><span class="ping"></span><span class="tag">RETURNS</span></button>
+      <button class="hotspot" id="hsBench" style="left:27%;top:67%;width:46%;height:22%" aria-label="Packing bench"><span class="ping"></span><span class="tag">PACKING BENCH</span></button>
+      <button class="hotspot" id="hsPower" style="left:77%;top:68%;width:22%;height:12%" aria-label="Electrical panel"><span class="ping"></span><span class="tag">POWER</span></button>
+      <button class="hotspot" id="hsTools" style="left:75%;top:79%;width:24%;height:13%" aria-label="Tool cabinet"><span class="ping"></span><span class="tag">TOOLS</span></button>
+      <button class="hotspot decoy" id="hsRoster" style="left:0;top:9%;width:16%;height:11%" aria-label="Shift roster"></button>
+      <button class="hotspot decoy" id="hsDeadBtn" style="left:68%;top:51%;width:11%;height:10%" aria-label="Wall button"></button>
+      <button class="hotspot decoy" id="hsPallet" style="left:24%;top:82%;width:25%;height:12%" aria-label="Pallet"></button>
+      <button class="hotspot decoy" id="hsEmptyBox" style="left:77%;top:88.5%;width:22%;height:11%" aria-label="Empty box"></button>
+      <button class="token" data-token="0" style="left:16.5%;top:8%" aria-label="Hidden token"><span class="coin">4</span></button>
+      <button class="token" data-token="1" style="left:45%;top:79.5%" aria-label="Hidden token"><span class="coin">4</span></button>
+      <button class="token" data-token="2" style="left:87%;top:94%" aria-label="Hidden token"><span class="coin">4</span></button>
+    </div>
+  </div>
+
+  <div class="message">
+    <span class="who">YOU</span>
+    <p id="messageText">You wake up on a pallet. The shutter is <b>locked</b>, the lights are dead, and a note on the bench reads: <b>LAST TRUCK 6:00</b>.</p>
+  </div>
+
+  <div class="tray">
+    <div class="inv" id="inventory"></div>
+    <button class="hintbtn" id="hintBtn">HINT
+      <span class="tier"><i id="tier1"></i><i id="tier2"></i><i id="tier3"></i></span>
+    </button>
+  </div>
+
+  <!-- ============ PANELS ============ -->
+  <div class="overlay" id="overlay">
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- ============ INTRO ============ -->
+  <div class="fullscreen" id="intro">
+    <button class="langbtn langToggle" data-no-i18n aria-label="切换到中文">中文</button>
+    <div class="intro-shutter"></div>
+    <div class="spacer"></div>
+    <div class="intro-tag">02:47 AM · DOCK 4</div>
+    <h1>LOCKED IN<span class="thin">NIGHT SHIFT</span></h1>
+    <div class="intro-note">
+      <div class="in-small">TAPED TO THE BENCH</div>
+      <div class="in-big">LAST TRUCK <u>6:00</u></div>
+      <div class="in-sub">Underlined twice. The shutter is locked and the lights are dead.</div>
+    </div>
+    <p class="intro-line">You're locked in. The last truck leaves at 6:00 — find a way to get the final shipment out.</p>
+    <p class="save-note" id="saveNote" hidden>A shift is already in progress — pick up where you left off.</p>
+    <button class="bigbtn" id="continueBtn" hidden>CONTINUE THE SHIFT</button>
+    <button class="bigbtn" id="startBtn">LOOK AROUND</button>
+    <button class="bigbtn ghost" id="startOverBtn" hidden>START OVER</button>
+    <p class="intro-optional">Optional side goal: 3 hidden tokens are tucked around the room.</p>
+  </div>
+
+  <!-- ============ ENDING ============ -->
+  <div class="fullscreen" id="ending">
+    <button class="langbtn langToggle" data-no-i18n aria-label="切换到中文">中文</button>
+    <div class="end-card">
+      <div class="end-verified">✓ DISPATCH VERIFIED</div>
+      <div class="end-order">ORDER #001</div>
+      <div class="end-route">ROUTE: OUTBOUND · CONTENTS: ME</div>
+      <div class="grade-stamp" id="gradeStamp">S</div>
+      <div class="end-safe">HAVE A SAFE SHIFT.</div>
+      <div class="end-stats">
+        <div><b id="endTime">0:00</b><span>ESCAPE TIME</span></div>
+        <div><b id="endHints">0</b><span>HINTS USED</span></div>
+        <div><b id="endTruck">—</b><span>TRUCK</span></div>
+      </div>
+      <div class="end-tokens" id="endTokens">HIDDEN TOKENS ○○○ 0/3</div>
+      <div class="bubblewrap">
+        <p>POP THE BUBBLE WRAP · <span id="popCount">0</span>/24</p>
+        <div class="bubbles" id="bubbles"></div>
+      </div>
+      <button class="bigbtn" id="againBtn" style="margin-top:16px">WORK ANOTHER SHIFT</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var frame=$("frame"), overlay=$("overlay"), sheet=$("sheet");
+
+/* ---------------- icons ---------------- */
+var PATHS = {
+  headphones:'<path d="M10 32v-8a14 14 0 0 1 28 0v8"/><rect x="6" y="28" width="9" height="13" rx="3"/><rect x="33" y="28" width="9" height="13" rx="3"/>',
+  mug:'<path d="M10 16h24v18a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6z"/><path d="M34 20h3a6 6 0 0 1 0 12h-3"/><path d="M17 10c0-2 3-2 3-4M25 10c0-2 3-2 3-4"/>',
+  robot:'<rect x="10" y="16" width="28" height="22" rx="5"/><path d="M24 16V8"/><circle cx="24" cy="6" r="2.5"/><circle cx="18" cy="26" r="2.6" fill="currentColor"/><circle cx="30" cy="26" r="2.6" fill="currentColor"/><path d="M18 33h12"/>',
+  shoe:'<path d="M6 34V22l10 4 8-8 4 6 14 4v6z"/><path d="M6 40h36"/>',
+  book:'<path d="M12 8h24v32H12z"/><path d="M18 8v32"/><path d="M23 16h8M23 22h8"/>',
+  bottle:'<path d="M20 6h8v6l4 6v20a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4V18l4-6z"/><path d="M16 28h16"/>',
+  clock:'<circle cx="24" cy="24" r="16"/><path d="M24 15v9l7 4"/>',
+  plant:'<path d="M14 28h20l-3 14H17z"/><path d="M24 28V16"/><path d="M24 18c-6 0-9-4-9-9 5 0 9 3 9 9zM24 15c0-6 4-9 9-9 0 5-3 9-9 9z"/>',
+  ball:'<circle cx="24" cy="24" r="16"/><path d="M9 18c8 5 22 5 30 0M9 31c8-5 22-5 30 0"/>',
+  lamp:'<path d="M15 8h18l5 14H10z"/><path d="M24 22v14M15 42h18M24 36v6"/>',
+  umbrella:'<path d="M6 26a18 14 0 0 1 36 0c-4-3-8-3-12 0-4-3-8-3-12 0-4-3-8-3-12 0z"/><path d="M24 12v22a5 5 0 0 0 10 0"/>',
+  glasses:'<circle cx="14" cy="27" r="8"/><circle cx="34" cy="27" r="8"/><path d="M22 27h4M6 24L3 16M42 24l3-8"/>',
+  scanner:'<path d="M14 8h16l4 10-9 3 3 15h-9l-4-17-5-2z"/><path d="M38 12l5-3M40 20h6M38 28l5 3"/>',
+  battery:'<rect x="8" y="16" width="28" height="16" rx="3"/><path d="M40 21v6"/><path d="M24 19l-4 6h6l-4 6"/>',
+  fuse:'<rect x="14" y="14" width="20" height="20" rx="4"/><path d="M24 14V7M24 41v-7M18 24h4l2-4 3 8 2-4h3"/>',
+  note:'<path d="M13 6h16l7 7v29H13z"/><path d="M29 6v7h7M18 22h13M18 29h13M18 36h8"/>',
+  cutter:'<path d="M14 6l12 16M34 6L22 22"/><circle cx="13" cy="38" r="6"/><circle cx="35" cy="38" r="6"/><path d="M17 33l7-11M31 33l-7-11"/>',
+  label:'<path d="M8 12h24l8 8v16H8z"/><circle cx="15" cy="19" r="2.6"/><path d="M14 30h20M14 36h13"/>',
+  bulb:'<path d="M24 6a12 12 0 0 1 7 21c-2 2-3 3-3 6H20c0-3-1-4-3-6A12 12 0 0 1 24 6z"/><path d="M20 39h8M21 44h6"/>',
+  gate:'<rect x="10" y="8" width="28" height="32"/><path d="M10 16h28M10 24h28M10 32h28"/>',
+  conveyor:'<circle cx="12" cy="34" r="6"/><circle cx="24" cy="34" r="6"/><circle cx="36" cy="34" r="6"/><path d="M6 26h36M14 26V14h16v12"/>',
+  printer:'<path d="M14 18V8h20v10"/><rect x="8" y="18" width="32" height="16" rx="3"/><path d="M14 28h20v12H14z"/><path d="M18 35h12"/>',
+  lock:'<rect x="12" y="20" width="24" height="20" rx="4"/><path d="M17 20v-5a7 7 0 0 1 14 0v5"/><circle cx="24" cy="30" r="3"/>'
+};
+function icon(name){
+  return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(PATHS[name]||"")+'</svg>';
+}
+
+/* ---------------- audio ---------------- */
+var AC=null, muted=false;
+function audio(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(f,dur,type,vol,slideTo,delay){
+  if(muted || !audio()) return;
+  var t=AC.currentTime+(delay||0), o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(f,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||0.12,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function noise(dur,vol,freq,delay){
+  if(muted || !audio()) return;
+  var t=AC.currentTime+(delay||0), len=Math.floor(AC.sampleRate*dur);
+  var buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=AC.createBufferSource(); src.buffer=buf;
+  var f=AC.createBiquadFilter(); f.type="lowpass"; f.frequency.value=freq||900;
+  var g=AC.createGain(); g.gain.setValueAtTime(vol||0.15,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(AC.destination); src.start(t);
+}
+var sfx={
+  click:function(){ tone(620,0.06,"square",0.05); },
+  pick:function(){ tone(880,0.09,"sine",0.12); tone(1320,0.12,"sine",0.1,null,0.07); },
+  beep:function(){ tone(1560,0.14,"square",0.07); },
+  beep2:function(){ tone(1560,0.1,"square",0.07); tone(1560,0.16,"square",0.07,null,0.15); },
+  err:function(){ tone(190,0.22,"sawtooth",0.09,140); },
+  clunk:function(){ noise(0.16,0.3,420); tone(82,0.22,"sine",0.28,50); },
+  slam:function(){ noise(0.35,0.4,300); tone(64,0.5,"sine",0.35,38); },
+  spark:function(){ noise(0.18,0.2,5200); tone(2400,0.08,"sawtooth",0.05,700); },
+  thud:function(){ noise(0.22,0.35,260); tone(70,0.3,"sine",0.3,44); },
+  cut:function(){ noise(0.1,0.25,2600); tone(340,0.12,"square",0.1,120); },
+  print:function(){ for(var i=0;i<7;i++) noise(0.07,0.1,1800,i*0.11); tone(980,0.12,"square",0.06,null,0.85); },
+  success:function(){ [660,880,1108,1318].forEach(function(f,i){ tone(f,0.22,"sine",0.13,null,i*0.11); }); },
+  pop:function(){ tone(520+Math.random()*380,0.07,"sine",0.16,180); noise(0.05,0.12,2400); },
+  rumble:function(){ noise(2.4,0.14,180); tone(55,2.4,"sine",0.1,72); }
+};
+function buzz(ms){ if(navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+$("muteBtn").addEventListener("click",function(){
+  muted=!muted; this.textContent=muted?"🔇":"🔊"; if(!muted) sfx.click();
+});
+
+/* ---------------- game state ---------------- */
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+var ORDER_ITEMS=[
+  {id:"headphones",name:"HEADPHONES"},{id:"mug",name:"MUG"},{id:"robot",name:"ROBOT TOY"}
+];
+var DECOYS=["shoe","book","bottle","clock","plant","ball","lamp","umbrella","glasses"];
+var BREAKERS=[
+  {id:"gate",name:"GATE",icon:"gate"},{id:"lights",name:"LIGHTS",icon:"bulb"},
+  {id:"conveyor",name:"BELT",icon:"conveyor"},{id:"printer",name:"PRINTER",icon:"printer"}
+];
+var S={
+  started:false, startAt:0, elapsed:0, timer:null, hintsUsed:0, hintTier:0, hintKey:"",
+  found:{}, foundCount:0,
+  shelf:shuffle(ORDER_ITEMS.map(function(o){return o.id;}).concat(DECOYS)),
+  weighed:{}, selectedBox:-1, codeKnown:false,
+  code:String(100+Math.floor(Math.random()*900)),
+  wrongBox:Math.floor(Math.random()*3),
+  manifest:[1.20,0.85,2.10],
+  battery:false, scanned:false, shakes:0, boxDown:false, fuse:false, note:false,
+  fuseIn:false, breakerSeq:shuffle(BREAKERS.map(function(b){return b.id;})), breakerProgress:0, powered:false,
+  cutter:false, chainCut:false, chainHits:0,
+  contents:"", printed:false, stuck:false, escaped:false,
+  orderSeen:false, decoy:{}, tokens:[false,false,false]
+};
+S.actual=S.manifest.map(function(m,i){ return i===S.wrongBox ? +(m+0.55).toFixed(2) : m; });
+
+/* ---------------- save / resume ---------------- */
+var SAVE_KEY="lockedInNightShift.save.v1";
+function saveGame(){
+  if(!S.started || S.escaped) return;
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify({v:1, elapsed:S.elapsed, S:S})); }catch(e){}
+}
+function loadSave(){
+  try{
+    var raw=localStorage.getItem(SAVE_KEY); if(!raw) return null;
+    var data=JSON.parse(raw);
+    if(!data || data.v!==1 || !data.S || !data.S.started || data.S.escaped) return null;
+    return data;
+  }catch(e){ return null; }
+}
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} }
+
+function fmt(sec){ sec=Math.max(0,Math.floor(sec)); return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); }
+function say(html){ $("messageText").innerHTML=html; saveGame(); }
+
+/* objective derivation */
+function objective(){
+  if(!S.orderSeen && !S.escaped) return {key:"start",step:0,hot:[],note:true,text:"LAST TRUCK 6:00"};
+  if(S.escaped) return {key:"done",step:6,text:"Dispatched. Have a safe shift."};
+  if(S.foundCount<3) return {key:"find",step:1,hot:["hsShelves","hsShelvesR"],text:"Find the 3 items on the last order. ("+S.foundCount+"/3)"};
+  if(!S.codeKnown) return {key:"weigh",step:2,hot:["hsBench"],text:"Weigh the 3 boxes at the packing bench. One was mis-picked."};
+  if(!S.battery) return {key:"cabinet",step:2,hot:["hsReturns"],text:"Open the returns cabinet. You know the code now."};
+  if(!S.fuse) return {key:"scan",step:3,hot:["hsShelves","hsShelvesR"],text:"Scanner's alive. Scan the shelves for the unlabelled box."};
+  if(!S.powered) return {key:"power",step:4,hot:["hsPower"],text:"Restore power at the electrical panel — fuse first, then the breakers."};
+  if(!S.cutter) return {key:"tools",step:5,hot:["hsTools"],text:"Power's back and the tool cabinet just unlocked. Grab the cutters."};
+  if(!S.chainCut) return {key:"chain",step:5,hot:["hsShutter"],text:"Cut the chain off the shutter."};
+  return {key:"label",step:6,hot:["hsBench"],text:"Print the last shipping label at the bench."};
+}
+function refreshObjective(){
+  var o=objective();
+  $("stepBadge").textContent=o.note?"A NOTE":"STEP "+o.step;
+  $("objectiveText").textContent=o.text;
+  $("objectiveBar").classList.toggle("note-mode",!!o.note);
+  $("progressDots").classList.toggle("concealed",!!o.note);
+  var dots=$("progressDots").children;
+  for(var i=0;i<6;i++){ dots[i].className = (i+1<o.step||S.escaped)?"done":(i+1===o.step?"now":""); }
+  ["hsShelves","hsShelvesR","hsShutter","hsReturns","hsBench","hsPower","hsTools"].forEach(function(id){
+    $(id).classList.toggle("active", !!(o.hot && o.hot.indexOf(id)>=0));
+  });
+  if(S.hintKey!==o.key){ S.hintKey=o.key; S.hintTier=0; paintHintTier(); }
+  saveGame();
+}
+function paintHintTier(){
+  for(var i=1;i<=3;i++) $("tier"+i).className = S.hintTier>=i ? "on":"";
+}
+
+/* inventory */
+var INV=[
+  {id:"scanner",name:"SCANNER",icon:"scanner",has:function(){return true;},
+   tap:function(){ if(!S.orderSeen){ S.orderSeen=true; refreshObjective(); } say(S.battery?"Scanner: <b>1 ORDER LEFT</b>. Battery full. It keeps looking at you.":"Scanner screen flickers: <b>1 ORDER LEFT · LOW BATTERY</b>. It needs a fresh battery."); sfx.beep(); }},
+  {id:"battery",name:"BATTERY",icon:"battery",has:function(){return S.battery;},
+   tap:function(){ say("Battery's in the scanner already. Good thing, too."); }},
+  {id:"fuse",name:"FUSE",icon:"fuse",has:function(){return S.fuse&&!S.fuseIn;},
+   tap:function(){ say("A fat ceramic fuse. The electrical panel is missing exactly this."); }},
+  {id:"note",name:"NOTE",icon:"note",has:function(){return S.note;},
+   tap:function(){ openPanel("note"); }},
+  {id:"cutter",name:"CUTTERS",icon:"cutter",has:function(){return S.cutter&&!S.chainCut;},
+   tap:function(){ say("Bolt cutters. That shutter chain doesn't stand a chance."); }},
+  {id:"label",name:"LABEL",icon:"label",has:function(){return S.printed&&!S.stuck;},
+   tap:function(){ say("Your shipping label. CONTENTS: <b>"+(S.contents||"?")+"</b>. Stick it on and scan."); }}
+];
+function renderInventory(popId){
+  var wrap=$("inventory"); wrap.innerHTML="";
+  INV.forEach(function(it){
+    var b=document.createElement("button");
+    var has=it.has();
+    b.className="slot"+(has?" filled":"")+(popId===it.id?" pop":"");
+    b.innerHTML=icon(it.icon)+"<span>"+(has?it.name:"···")+"</span>";
+    b.setAttribute("aria-label", has?it.name:"Empty slot");
+    b.addEventListener("click",function(){ if(has) it.tap(); else { sfx.click(); say("Empty pocket. Warehouses are full of things — go tap around."); } });
+    wrap.appendChild(b);
+  });
+}
+
+/* ---------------- hidden tokens (optional side goal) ---------------- */
+function tokenCount(){ return S.tokens.filter(Boolean).length; }
+function renderTokens(){
+  document.querySelectorAll(".token").forEach(function(b){
+    b.classList.toggle("got", !!S.tokens[+b.getAttribute("data-token")]);
+  });
+  $("tokenCount").textContent="◉ "+tokenCount()+"/3";
+}
+document.querySelectorAll(".token").forEach(function(b){
+  b.addEventListener("click",function(){
+    var i=+b.getAttribute("data-token");
+    if(S.tokens[i]) return;
+    S.tokens[i]=true; renderTokens(); sfx.pick(); buzz(30);
+    var n=tokenCount();
+    say("Hidden token <b>"+n+"/3</b>"+(n===3
+      ? ". All three — the night shift pays out."
+      : ". Keep an eye out — more are hidden in the room."));
+    saveGame();
+  });
+});
+
+/* ---------------- panels ---------------- */
+function openSheet(html){
+  sheet.innerHTML=html; overlay.classList.add("open"); sheet.scrollTop=0;
+  sheet.querySelectorAll("[data-close]").forEach(function(c){ c.addEventListener("click",closeSheet); });
+}
+function closeSheet(){ overlay.classList.remove("open"); sfx.click(); }
+overlay.addEventListener("click",function(e){ if(e.target===overlay) closeSheet(); });
+function head(kicker,title){
+  return '<div class="sheet-head"><div style="flex:1"><span class="kicker">'+kicker+'</span><h2>'+title+'</h2></div>'+
+         '<button class="closebtn" data-close aria-label="Close">✕</button></div>';
+}
+function orderCardHTML(){
+  return '<div class="ordercard"><div class="oc-head"><span>LAST ORDER · #001</span><span>1 LEFT</span></div><div class="oc-items">'+
+    ORDER_ITEMS.map(function(o){
+      return '<div class="oc-item'+(S.found[o.id]?" got":"")+'">'+icon(o.id)+'<span>'+o.name+'</span></div>';
+    }).join("")+'</div></div>';
+}
+function breakerName(id){ for(var i=0;i<BREAKERS.length;i++) if(BREAKERS[i].id===id) return BREAKERS[i].name; return id; }
+function noteHTML(){
+  return '<div class="note-card"><div class="nc-head">REPAIR NOTE · DO NOT LOSE AGAIN — M.</div>'+
+    '<div style="font-size:12.5px;margin-top:5px">Fuse in first. Then flip breakers in THIS order or she sparks:</div>'+
+    '<div class="nc-seq">'+S.breakerSeq.map(function(id,i){
+      var b=BREAKERS.filter(function(x){return x.id===id;})[0];
+      return (i?'<span class="nc-arrow">→</span>':"")+'<div class="nc-step">'+icon(b.icon)+'<span>'+b.name+'</span></div>';
+    }).join("")+'</div></div>';
+}
+
+var panels={};
+
+/* --- shelves: pick items / scan --- */
+panels.shelves=function(){
+  if(!S.orderSeen){ S.orderSeen=true; refreshObjective(); }
+  if(S.battery && !S.fuse){ panels.scan(); return; }
+  if(S.foundCount>=3){
+    openSheet(head("AISLE 3 · SHELVES","Order picked ✓")+
+      orderCardHTML()+
+      '<p class="lede">'+(S.battery
+        ? "Shelves, shelves, shelves. The scanner already found what it needed up high."
+        : "All three items are boxed up at the packing bench. Something about them feels… off. Weigh them.")+'</p>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  var bins=["A-01","A-04","B-02","B-07","C-03","C-09","D-01","D-05","E-02","E-08","F-04","F-06"];
+  openSheet(head("AISLE 3 · SHELVES","Pick the last order")+
+    orderCardHTML()+
+    '<p class="lede">Tap the parcels that match the order silhouettes. <b>'+S.foundCount+' of 3</b> picked.</p>'+
+    '<div class="shelfgrid">'+S.shelf.map(function(id,i){
+      var taken=!!S.found[id];
+      return '<button class="parcel'+(taken?" taken":"")+'" data-pick="'+id+'" '+(taken?"disabled":"")+' aria-label="Parcel with '+id+', bin '+(bins[i])+'">'+
+        icon(id)+'<span class="bin">BIN '+bins[i]+'</span></button>';
+    }).join("")+'</div>');
+  sheet.querySelectorAll("[data-pick]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-pick");
+      var isOrder=ORDER_ITEMS.some(function(o){return o.id===id;});
+      if(isOrder && !S.found[id]){
+        S.found[id]=true; S.foundCount++; sfx.pick(); buzz(25);
+        say("Picked: <b>"+id.toUpperCase()+"</b>. "+(S.foundCount<3?(3-S.foundCount)+" to go.":"That's all three — boxed and waiting at the bench."));
+        refreshObjective();
+        if(S.foundCount>=3){ setTimeout(function(){ closeSheet(); say("Three boxes sealed at the bench. Hmm — one of them feels <b>heavier</b> than it should. Weigh them."); },650); }
+        else panels.shelves();
+      }else{
+        sfx.err(); btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+        say("Not on the order. The warehouse has enough problems tonight.");
+      }
+    });
+  });
+};
+
+/* --- scan high shelf --- */
+panels.scan=function(){
+  var rows=[["B-11","B-12","B-13"],["C-05","C-06","C-07"],["C-08","C-09","C-10"]];
+  openSheet(head("AISLE 3 · HIGH BAY","Scan the shelves")+
+    '<p class="lede">'+(S.scanned
+      ? "The scanner found an <b>unlabelled box</b> up high — bay <b>C-07</b>. It's too high to reach… but it looks wobbly. <b>Tap it to shake it down.</b>"
+      : "Every box up there has a barcode — except, maybe, one. Aim the scanner and press <b>SCAN</b>.")+'</p>'+
+    '<div class="highshelf"><div class="laser" id="laser"></div>'+
+      rows.map(function(row){ return '<div class="hs-row">'+row.map(function(code){
+        var isTarget=(code==="C-07");
+        return '<button class="hs-box'+(isTarget&&S.scanned?" target":"")+(isTarget&&S.boxDown?" fallen":"")+'" data-hs="'+code+'">'+code+'</button>';
+      }).join("")+'</div>'; }).join("")+
+      '<div class="fallen-box'+(S.boxDown?" show":"")+'" id="fallenBox">💥 The box crashes down and bursts open!<br/>Inside: a <b>fuse</b> and a folded <b>repair note</b>.</div>'+
+    '</div>'+
+    (S.boxDown
+      ? '<button class="bigbtn teal" id="takeFuse">TAKE FUSE + NOTE</button>'
+      : S.scanned
+        ? '<button class="bigbtn" id="shakeHint">IT\'S WOBBLING — TAP THE RED BOX</button>'
+        : '<button class="bigbtn teal" id="scanBtn">⌖ &nbsp;SCAN</button>'));
+  var scanBtn=$("scanBtn");
+  if(scanBtn) scanBtn.addEventListener("click",function(){
+    scanBtn.disabled=true; scanBtn.textContent="SCANNING…";
+    var laser=$("laser"); laser.classList.remove("sweep"); void laser.offsetWidth; laser.classList.add("sweep");
+    sfx.beep(); setTimeout(function(){sfx.beep();},450);
+    setTimeout(function(){
+      S.scanned=true; sfx.beep2(); buzz(40);
+      say("Scanner: <b>BAY C-07 · NO LABEL · NO ORDER</b>. Somebody hid that box up there.");
+      panels.scan();
+    },1550);
+  });
+  var sh=$("shakeHint");
+  if(sh) sh.addEventListener("click",function(){ say("Up there — the box outlined in <b>red</b>. Give it a shake."); });
+  sheet.querySelectorAll("[data-hs]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var code=btn.getAttribute("data-hs");
+      if(code!=="C-07"){ sfx.click(); say("Bay "+code+": labelled, logged, boring. Not that one."); return; }
+      if(!S.scanned){ sfx.click(); say("Too high to read anything. The <b>scanner</b> can reach further than your arms."); return; }
+      if(S.boxDown) return;
+      S.shakes++; sfx.clunk(); buzz(35);
+      btn.classList.remove("wobble"); void btn.offsetWidth; btn.classList.add("wobble");
+      if(S.shakes<3){ say(["It wobbles. Dust rains down.","It teeters on the edge… one more!"][S.shakes-1]); }
+      else{
+        S.boxDown=true; sfx.thud(); buzz([60,40,90]);
+        say("Down it comes! Inside: a <b>fuse</b> and a <b>repair note</b>. Somebody planned for tonight.");
+        setTimeout(panels.scan,420);
+      }
+    });
+  });
+  var take=$("takeFuse");
+  if(take) take.addEventListener("click",function(){
+    S.fuse=true; S.note=true; sfx.success(); renderInventory("fuse"); refreshObjective(); closeSheet();
+    say("Fuse + repair note in your pocket. Now — the <b>electrical panel</b>, right wall.");
+  });
+};
+
+/* --- packing bench: weighing --- */
+panels.bench=function(){
+  if(!S.orderSeen){ S.orderSeen=true; refreshObjective(); }
+  if(S.foundCount<3){
+    openSheet(head("PACKING BENCH","The last order")+
+      orderCardHTML()+
+      '<p class="lede">An empty bench, a scale, a label printer with a dark screen — and one unfinished order. <b>Find the 3 items on the shelves first.</b></p>'+
+      '<button class="bigbtn" data-close>TO THE SHELVES</button>');
+    return;
+  }
+  if(S.powered){ panels.printer(); return; }
+  var allWeighed=[0,1,2].every(function(i){return S.weighed[i];});
+  var sel=S.selectedBox;
+  openSheet(head("PACKING BENCH","Weigh the boxes")+
+    '<p class="lede">Each box is labelled with what it <b>should</b> weigh. Put each one on the scale — a mis-picked box will not match its label.</p>'+
+    '<div class="scalebox"><div class="scale-read" id="scaleRead">'+(sel>=0?S.actual[sel].toFixed(2):"0.00")+' <small>kg</small></div>'+
+    '<div class="scale-sub">'+(sel>=0?"BOX "+(sel+1)+" ON SCALE · LABEL SAYS "+S.manifest[sel].toFixed(2)+" KG":"SCALE READY · TAP A BOX")+'</div></div>'+
+    '<div class="weighrow">'+[0,1,2].map(function(i){
+      return '<button class="weighbox'+(S.weighed[i]?" weighed":"")+(sel===i?" selected":"")+'" data-box="'+i+'" aria-label="Weigh box '+(i+1)+'">'+
+        icon(ORDER_ITEMS[i].id)+'<b>BOX '+(i+1)+'</b>'+
+        '<span class="mani">LABEL '+S.manifest[i].toFixed(2)+' kg</span>'+
+        '<span class="seen">SCALE '+(S.weighed[i]?S.actual[i].toFixed(2):"—")+' kg</span></button>';
+    }).join("")+'</div>'+
+    '<div class="labelzoom'+(S.codeKnown?" show":"")+'" id="labelZoom">'+
+      '<div class="lz-head">⚠ MIS-PICK · RETURN TO SENDER BIN</div>'+
+      '<div class="lz-code">BIN '+S.code.split("").join("-")+'</div>'+
+      '<div class="lz-sub">Wrong item inside — this box was never part of the order.<br/>Its bin number is <b>'+S.code+'</b>. Remember it.</div></div>'+
+    (S.codeKnown
+      ? '<div class="btnrow"><button class="bigbtn" id="toReturns">TO THE RETURNS CABINET →</button></div>'
+      : '<div class="btnrow"><button class="bigbtn" id="flagBtn" '+(allWeighed&&sel>=0?"":"disabled")+'>'+
+        (!allWeighed?"WEIGH ALL THREE FIRST":sel<0?"SELECT A BOX TO FLAG":"FLAG BOX "+(sel+1)+" AS MIS-PICK")+'</button></div>'));
+  sheet.querySelectorAll("[data-box]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var i=+btn.getAttribute("data-box");
+      S.selectedBox=i; S.weighed[i]=true; sfx.clunk(); buzz(20);
+      var match=Math.abs(S.actual[i]-S.manifest[i])<0.005;
+      say("Box "+(i+1)+": scale says <b>"+S.actual[i].toFixed(2)+" kg</b>, label says <b>"+S.manifest[i].toFixed(2)+" kg</b>."+(match?" Matches.":" Hmm. <b>That doesn't match.</b>"));
+      panels.bench();
+    });
+  });
+  var flag=$("flagBtn");
+  if(flag) flag.addEventListener("click",function(){
+    if(S.selectedBox===S.wrongBox){
+      S.codeKnown=true; sfx.success(); buzz([40,30,60]); refreshObjective();
+      say("Mis-pick confirmed! Its label reads <b>BIN "+S.code.split("").join("-")+"</b>. The returns cabinet SOP mentioned bin numbers…");
+      panels.bench();
+    }else{
+      sfx.err(); sheet.classList.remove("shake"); void sheet.offsetWidth; sheet.classList.add("shake");
+      say("No — that box matches its label exactly. Compare <b>scale vs label</b> on all three.");
+    }
+  });
+  var tr=$("toReturns");
+  if(tr) tr.addEventListener("click",function(){ panels.returns(); });
+};
+
+/* --- returns cabinet --- */
+var codeEntry="";
+panels.returns=function(){
+  if(S.battery){
+    openSheet(head("RETURNS CABINET","Cabinet open ✓")+
+      '<p class="lede">Empty now, except for a tangle of charging cables and somebody\'s forgotten lunch. The battery is already in your scanner.</p>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  codeEntry="";
+  openSheet(head("RETURNS CABINET","Locked cabinet")+
+    '<div class="sop"><b>SOP 7.3 —</b> Cabinet code = bin number on the mis-picked box. No exceptions. — Management</div>'+
+    (S.codeKnown
+      ? '<p class="lede">A 3-digit keypad. You saw a bin number on that mis-picked box…</p>'
+      : '<p class="lede">A 3-digit keypad, and a sticky note about <b>mis-picked boxes</b> and <b>bin numbers</b>. You don\'t know the code — yet.</p>')+
+    '<div class="code-dots" id="codeDots"><i></i><i></i><i></i></div>'+
+    '<div class="keypad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button class="key" data-key="'+n+'" aria-label="Key '+n+'">'+n+'</button>';}).join("")+
+    '<button class="key fn" data-key="C">CLEAR</button><button class="key" data-key="0" aria-label="Key 0">0</button>'+
+    '<button class="key fn" data-key="B">⌫ DEL</button></div>');
+  function paint(){
+    var dots=$("codeDots").children;
+    for(var i=0;i<3;i++) dots[i].textContent=codeEntry[i]||"";
+  }
+  sheet.querySelectorAll("[data-key]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var k=btn.getAttribute("data-key");
+      if(k==="C") codeEntry="";
+      else if(k==="B") codeEntry=codeEntry.slice(0,-1);
+      else if(codeEntry.length<3) codeEntry+=k;
+      sfx.click(); paint();
+      if(codeEntry.length===3){
+        if(codeEntry===S.code && S.codeKnown){
+          S.battery=true; sfx.success(); buzz([50,40,80]); renderInventory("battery"); refreshObjective();
+          openSheet(head("RETURNS CABINET","Click. Open!")+
+            '<div class="reveal"><div class="big-ico">'+icon("battery")+'</div>'+
+            '<h3>Scanner battery</h3><p>You slot it into the scanner. It wakes with a cheerful beep:<br/><b style="color:var(--teal)">1 ORDER LEFT</b></p></div>'+
+            '<button class="bigbtn teal" data-close>SCAN THE SHELVES →</button>');
+          say("Battery in. Scanner alive: <b>1 ORDER LEFT</b>. Time to scan those shelves.");
+        }else{
+          sfx.err(); buzz(90);
+          var dots=$("codeDots"); dots.classList.remove("shake"); void dots.offsetWidth; dots.classList.add("shake");
+          say(S.codeKnown?"Wrong code. The bin number on the mis-picked box — <b>three digits</b>.":"The keypad buzzes red. Guessing won't work — find the <b>mis-picked box</b> first.");
+          codeEntry=""; setTimeout(paint,350);
+        }
+      }
+    });
+  });
+};
+
+/* --- electrical panel --- */
+panels.power=function(){
+  if(S.powered){
+    openSheet(head("ELECTRICAL PANEL","Power restored ⚡")+
+      noteHTML()+
+      '<p class="lede">All four breakers hum happily. Lights on, printer awake, conveyor ready — and the tool cabinet\'s e-lock just clicked open.</p>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  openSheet(head("ELECTRICAL PANEL","Dead panel")+
+    (S.note?noteHTML():'<p class="lede">Four breakers, all off. A fuse slot gapes empty'+(S.fuse?" — and you\'re holding a fuse.":" — and there\'s no fuse in it. Or anywhere obvious.")+'</p>')+
+    '<div class="fuse-row"><div class="fuse-slot'+(S.fuseIn?" in":"")+'">'+(S.fuseIn?"FUSE ✓":"NO FUSE")+'</div>'+
+      '<p>'+(S.fuseIn?"Fuse seated. Now the breakers — <b>in the note's order</b>.":S.fuse?"Your fuse fits this slot. <b>Push it in.</b>":"Nothing works without a fuse. Where would a spare hide?")+'</p>'+
+      (S.fuse&&!S.fuseIn?'<button class="bigbtn" id="insertFuse">INSERT FUSE</button>':"")+'</div>'+
+    '<div class="breakers">'+BREAKERS.map(function(b){
+      var on=S.breakerSeq.slice(0,S.breakerProgress).indexOf(b.id)>=0;
+      return '<button class="breaker'+(on?" on":"")+'" data-breaker="'+b.id+'" aria-label="'+b.name+' breaker"><span class="led"></span>'+
+        icon(b.icon)+'<b>'+b.name+'</b><span class="switch"></span></button>';
+    }).join("")+'</div>'+
+    '<p class="lede" style="margin-top:12px;text-align:center">Breakers set: <b>'+S.breakerProgress+' / 4</b>'+(S.note?" · follow the repair note":"")+'</p>');
+  var ins=$("insertFuse");
+  if(ins) ins.addEventListener("click",function(){
+    S.fuseIn=true; sfx.clunk(); buzz(40); renderInventory(); panels.power();
+    say("Fuse clicks home. Now flip the breakers <b>in the repair note's order</b>.");
+  });
+  sheet.querySelectorAll("[data-breaker]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-breaker");
+      if(!S.fuseIn){ sfx.err(); say("Dead switch. <b>No fuse, no power</b> — the slot above is empty."); return; }
+      if(S.breakerSeq.slice(0,S.breakerProgress).indexOf(id)>=0){ sfx.click(); say(breakerName(id)+" is already on. Leave it."); return; }
+      if(id===S.breakerSeq[S.breakerProgress]){
+        S.breakerProgress++; sfx.clunk(); buzz(35);
+        if(S.breakerProgress>=4){
+          S.powered=true; frame.classList.add("powered");
+          var led=$("toolLockLed"); if(led) led.setAttribute("fill","#37d67a");
+          sfx.success(); buzz([60,40,60,40,120]); refreshObjective();
+          say("⚡ <b>POWER!</b> Lights, printer, conveyor — and somewhere, an e-lock clicks open. The <b>tool cabinet</b>!");
+          setTimeout(function(){ closeSheet(); },900); panels.power();
+        }else{
+          say("<b>"+breakerName(id)+"</b> hums to life. "+S.breakerProgress+" of 4 — keep following the note.");
+          panels.power();
+        }
+      }else{
+        S.breakerProgress=0; sfx.spark(); buzz(110);
+        btn.classList.add("spark");
+        say("💥 Sparks! Wrong order — every breaker trips back off. Check the <b>repair note</b> and start the sequence again.");
+        setTimeout(panels.power,450);
+      }
+    });
+  });
+};
+
+/* --- tool cabinet --- */
+panels.tools=function(){
+  if(S.cutter){
+    openSheet(head("TOOL CABINET","Cabinet open ✓")+
+      '<p class="lede">Wrenches, tape, a heroic amount of zip ties. The bolt cutters are already in your hand.</p>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  if(!S.powered){
+    openSheet(head("TOOL CABINET","E-locked")+
+      '<div class="lockline"><span class="dot"></span><span>An electronic lock blinks red. Through the mesh you can see <b>bolt cutters</b> — exactly what that shutter chain needs. The lock needs <b>power</b>.</span></div>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  openSheet(head("TOOL CABINET","E-lock released ✓")+
+    '<div class="reveal"><div class="big-ico">'+icon("cutter")+'</div>'+
+    '<h3>Bolt cutters</h3><p>Heavy, red-handled, beautiful. The shutter chain has been asking for these all night.</p></div>'+
+    '<button class="bigbtn" id="takeCutter">TAKE THE CUTTERS</button>');
+  $("takeCutter").addEventListener("click",function(){
+    S.cutter=true; sfx.pick(); renderInventory("cutter"); refreshObjective(); closeSheet();
+    say("Cutters in hand. Now that <b>chain on the shutter</b>.");
+  });
+};
+
+/* --- shutter / chain --- */
+panels.shutter=function(){
+  if(S.chainCut){
+    openSheet(head("SHUTTER · DOCK 4","Chain cut ✓")+
+      '<p class="lede">The chain hangs in two sad pieces. The shutter still won\'t move — it only opens for <b>outgoing packages</b>. One order is still left…</p>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  openSheet(head("SHUTTER · DOCK 4","Chained shut")+
+    '<div class="chain-stage" id="chainStage"><div class="links">⛓ ⛓ ⛓ ⛓ ⛓</div>'+
+      '<svg class="padlock" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">'+PATHS.lock+'</svg>'+
+      '<div class="crackbar"><i id="crackFill" style="width:'+(S.chainHits*50)+'%"></i></div></div>'+
+    '<p class="lede">A fat chain and a padlock with no keyhole in sight. The sign above reads <b>OUTGOING ONLY</b>. '+
+      (S.cutter?"Your bolt cutters say otherwise.":"You\'ll need <b>cutters</b> — check the tool cabinet.")+'</p>'+
+    (S.cutter
+      ? '<button class="bigbtn" id="cutBtn">'+(S.chainHits===0?"CUT THE CHAIN":"ONE MORE BITE — CUT!")+'</button>'
+      : '<button class="bigbtn ghost" data-close>FIND CUTTERS FIRST</button>'));
+  var cut=$("cutBtn");
+  if(cut) cut.addEventListener("click",function(){
+    S.chainHits++; sfx.cut(); buzz(70);
+    var fill=$("crackFill"); if(fill) fill.style.width=(S.chainHits*50)+"%";
+    if(S.chainHits>=2){
+      S.chainCut=true; frame.classList.add("chaincut"); sfx.thud(); buzz([70,40,110]);
+      renderInventory(); refreshObjective();
+      var stage=$("chainStage"); if(stage) stage.classList.add("cut");
+      say("⛓ <b>Chain cut!</b> But the shutter still won't budge. It only opens for outgoing packages… and <b>1 order is left</b>.");
+      setTimeout(function(){ panels.shutter(); },800);
+    }else{
+      say("The cutters bite halfway through a link. <b>One more squeeze.</b>");
+      cut.textContent="ONE MORE BITE — CUT!";
+    }
+  });
+};
+
+/* --- label printer (final) --- */
+panels.printer=function(){
+  if(!S.powered){
+    openSheet(head("PACKING BENCH","Label printer")+
+      '<div class="printer-screen dark">— NO POWER —<br/><span style="font-size:11px">the printer is as asleep as the rest of the warehouse</span></div>'+
+      '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+    return;
+  }
+  var opts=[["parts","SPARE PARTS"],["fragile","FRAGILE GOODS"],["me","ME"]];
+  openSheet(head("PACKING BENCH","Label printer")+
+    '<div class="printer-screen"><div class="ps-head">PENDING SHIPMENT · 1 ORDER LEFT</div>'+
+      '<div class="ps-row"><span>TO</span><b>OUTBOUND → TRUCK</b></div>'+
+      '<div class="ps-row"><span>WEIGHT</span><b>68.0 KG</b></div>'+
+      '<div class="ps-row"><span>CONTENTS</span><b>'+(S.contents?opts.filter(function(o){return o[0]===S.contents;})[0][1]:"— SELECT —")+'</b></div></div>'+
+    '<p class="lede">68 kilos. One order left. The shutter only opens for outgoing packages. <b>Declare the contents:</b></p>'+
+    '<div class="chips">'+opts.map(function(o){
+      return '<button class="chipbtn'+(S.contents===o[0]?" sel":"")+'" data-contents="'+o[0]+'" aria-label="Contents: '+o[1]+'">'+o[1]+'</button>';
+    }).join("")+'</div>'+
+    '<div class="printed-label'+(S.printed?" show":"")+'" id="printedLabel">'+
+      '<div class="pl-head"><span>OUTBOUND</span><span>ORDER #001</span></div>'+
+      '<div class="pl-contents">CONTENTS: '+(S.contents?opts.filter(function(o){return o[0]===S.contents;})[0][1]:"?")+'</div>'+
+      '<div class="pl-sub">TO: THE TRUCK · HANDLE WITH CARE<br/>THIS SIDE UP ↑ · DO NOT STACK</div>'+
+      '<div class="barcode"></div></div>'+
+    '<div class="scan-result" id="scanResult"></div>'+
+    (!S.printed
+      ? '<button class="bigbtn" id="printBtn" '+(S.contents?"":"disabled")+'>🖨 PRINT THE LABEL</button>'
+      : !S.stuck
+        ? '<button class="bigbtn" id="stickBtn">STICK IT ON YOUR CHEST</button>'
+        : '<button class="bigbtn teal" id="scanSelfBtn">⌖ SCAN YOURSELF</button>'));
+  sheet.querySelectorAll("[data-contents]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      S.contents=btn.getAttribute("data-contents"); S.printed=false; S.stuck=false;
+      sfx.click(); renderInventory(); panels.printer();
+      if(S.contents==="me") say("CONTENTS: <b>ME</b>. Bold. Accurate. Slightly illegal in three countries.");
+    });
+  });
+  var pb=$("printBtn");
+  if(pb) pb.addEventListener("click",function(){
+    S.printed=true; sfx.print(); buzz(40); renderInventory("label"); panels.printer();
+    say("The label curls out of the printer, warm. <b>Stick it on your chest.</b>");
+  });
+  var sb=$("stickBtn");
+  if(sb) sb.addEventListener("click",function(){
+    S.stuck=true; sfx.pick(); buzz(30); renderInventory(); panels.printer();
+    say("Label stuck. You are now, officially, <b>an outgoing package</b>. Scan yourself.");
+  });
+  var ss=$("scanSelfBtn");
+  if(ss) ss.addEventListener("click",function(){
+    var res=$("scanResult");
+    if(S.contents!=="me"){
+      sfx.err(); buzz(100);
+      res.className="scan-result err";
+      res.innerHTML="✕ CONTENTS MISMATCH<br/><span style='font-size:11.5px'>68 KG UNACCOUNTED FOR. WHO IS HOLDING THE SCANNER?</span>";
+      say("The scanner rejects you. 68 kilos unaccounted for… <b>declare honestly</b>.");
+      return;
+    }
+    if(!S.chainCut){
+      sfx.err(); buzz(100);
+      res.className="scan-result err";
+      res.innerHTML="✕ VALID SHIPMENT — BUT SHUTTER IS CHAINED<br/><span style='font-size:11.5px'>CUT THE CHAIN FIRST.</span>";
+      say("Valid shipment! But the <b>chain</b> still holds the shutter. Cutters, chain, then scan again.");
+      return;
+    }
+    res.className="scan-result ok";
+    res.innerHTML="✓ VALID SHIPMENT<br/><span style='font-size:11.5px'>CONTENTS: ME · ROUTE: OUTBOUND</span>";
+    sfx.beep2(); setTimeout(escape,700);
+  });
+};
+
+/* --- repair note view --- */
+panels.note=function(){
+  openSheet(head("IN YOUR POCKET","Repair note")+noteHTML()+
+    '<p class="lede">M. clearly knew this warehouse would try something tonight.</p>'+
+    '<button class="bigbtn" data-close>BACK TO WORK</button>');
+};
+
+/* --- false leads & things hidden in the room --- */
+panels.roster=function(){
+  openSheet(head("ON THE WALL","Shift roster")+
+    '<div class="roster-card"><div class="rc-head">NIGHT SHIFT ROSTER</div>'+
+    '<div class="roster-row"><span>M.</span><span>NIGHTS</span></div>'+
+    '<div class="roster-row"><span>J.</span><span>DAYS</span></div>'+
+    '<div class="roster-row"><span>DAY OFF</span><span class="circled">FRI 13</span></div>'+
+    '<div class="roster-scribble">M. swapped off. Last truck 6:00 — don\'t get locked in again.</div></div>'+
+    '<p class="lede">A date circled in red… it\'s just a <b>day-off swap</b>. Nothing to do with tonight. Probably.</p>'+
+    '<button class="bigbtn" data-close>BACK TO THE WAREHOUSE</button>');
+};
+function decoyTap(id){
+  S.decoy[id]=(S.decoy[id]||0)+1;
+  if(id==="empty"){
+    sfx.clunk();
+    say(S.decoy[id]>1 ? "Still empty. It is very committed to being empty."
+      : "Empty. Just packing peanuts and a slip for an order that <b>shipped yesterday</b>.");
+  }else if(id==="dead"){
+    sfx.click(); buzz(15);
+    say(S.powered ? "Click. Still dead. It was <b>never wired</b> to anything."
+      : "Click. Nothing. A <b>dead button</b> — or just no power. Hard to tell tonight.");
+  }else if(id==="pallet"){
+    sfx.click();
+    if(S.foundCount>=3 && !S.codeKnown)
+      say("Pallet tag says <b>P-214</b>, stencil says <b>241</b>. If pallet numbers get swapped here, box labels might lie too. <b>Weigh the three boxes.</b>");
+    else if(S.codeKnown)
+      say("<b>P-214</b> vs <b>241</b>. Yesterday's pallet, probably. Not tonight's problem.");
+    else
+      say("Pallet tag says <b>P-214</b>, the stencil on the wood says <b>241</b>. The numbers don't match. Someone here mislabels things…");
+  }
+}
+
+function openPanel(name){ sfx.click(); panels[name](); }
+
+/* hotspots */
+$("hsShelves").addEventListener("click",function(){ openPanel("shelves"); });
+$("hsShelvesR").addEventListener("click",function(){ openPanel("shelves"); });
+$("hsBench").addEventListener("click",function(){ openPanel("bench"); });
+$("hsReturns").addEventListener("click",function(){ openPanel("returns"); });
+$("hsPower").addEventListener("click",function(){ openPanel("power"); });
+$("hsTools").addEventListener("click",function(){ openPanel("tools"); });
+$("hsShutter").addEventListener("click",function(){ openPanel("shutter"); });
+$("hsRoster").addEventListener("click",function(){ openPanel("roster"); });
+$("hsEmptyBox").addEventListener("click",function(){ decoyTap("empty"); });
+$("hsDeadBtn").addEventListener("click",function(){ decoyTap("dead"); });
+$("hsPallet").addEventListener("click",function(){ decoyTap("pallet"); });
+
+/* ---------------- hints ---------------- */
+function hintsFor(key){
+  var seq=S.breakerSeq.map(breakerName).join(" → ");
+  var map={
+    start:["You're locked in and the truck comes at 6:00. Look around — tap anything that looks out of place.",
+           "Your scanner still has a little charge. Or check the bench — somebody left an order there.",
+           "Tap the packing bench or the shelves. The last order will tell you where to start."],
+    find:["The order card shows 3 silhouettes. The shelves are on both sides of the shutter.",
+          "Match shapes: headphones, a mug, and a robot toy are hiding among the parcels.",
+          "Tap the parcels with the headphone, mug and robot icons. Ignore everything else."],
+    weigh:["The packing bench, centre of the room. That scale is there for a reason.",
+           "Weigh all three boxes and compare each scale reading with the weight printed on its label.",
+           "One box weighs 0.55 kg MORE than its label. Flag that one — its bin number matters."],
+    cabinet:["The returns cabinet, bottom-left. Read the sticky note on it.",
+             "SOP 7.3: the cabinet code is the bin number from the mis-picked box.",
+             "The code is "+S.code+". Punch it in."],
+    scan:["Your scanner works now. The shelves again — but look UP this time.",
+          "Press SCAN in the shelves view. One high box has no label at all.",
+          "Scan, then tap the red-outlined box at bay C-07 three times to shake it down."],
+    power:["The electrical panel, right wall. And that repair note in your pocket.",
+           "Insert the fuse first. Then flip breakers in the exact order on the note — icons, not colours.",
+           "Fuse in, then: "+seq+"."],
+    tools:["Power's back. Something with an e-lock just clicked open — bottom-right.",
+           "The tool cabinet. Take what's inside.",
+           "Open the tool cabinet and take the bolt cutters."],
+    chain:["The shutter. That chain. Your new cutters.",
+           "Tap the shutter and cut — it takes two good bites.",
+           "Shutter → CUT THE CHAIN → CUT again."],
+    label:["The label printer on the bench is awake. One order left. 68 kilos.",
+           "The shutter only opens for outgoing packages. So become one: declare the contents honestly.",
+           "Choose CONTENTS: ME, print it, stick it on your chest, then scan yourself."]
+  };
+  return map[key]||["Look around the room. Not everything here is a clue.","Tap things that look out of place — and check your pockets.","Follow the note at the top of the screen."];
+}
+$("hintBtn").addEventListener("click",function(){
+  if(!S.started || S.escaped) return;
+  var o=objective();
+  if(S.hintTier>=3){ say("That's every hint for this step. You've got this — <b>"+o.text+"</b>"); sfx.click(); return; }
+  S.hintTier++; S.hintsUsed++; paintHintTier(); sfx.beep();
+  say("💡 <b>Hint "+S.hintTier+"/3:</b> "+hintsFor(o.key)[S.hintTier-1]);
+});
+
+/* ---------------- timer / start / escape ---------------- */
+function tick(fromInterval){
+  if(fromInterval) S.ticks=(S.ticks||0)+1;
+  S.elapsed=Math.max((Date.now()-S.startAt)/1000, (S.ticks||0)*0.25);
+  if(fromInterval && S.ticks%20===0) saveGame();
+  $("elapsedClock").textContent=fmt(S.elapsed);
+  var left=360-S.elapsed;
+  $("truckClock").textContent= left>0?fmt(left):"HERE!";
+}
+$("startBtn").addEventListener("click",function(){
+  audio(); sfx.slam(); buzz([80,40,120]);
+  $("intro").style.display="none";
+  S.started=true; S.startAt=Date.now();
+  S.ticks=0; S.timer=setInterval(function(){ tick(true); },250); tick();
+  say("You wake up on a pallet. The shutter is <b>locked</b>, the lights are dead, and a note on the bench reads: <b>LAST TRUCK 6:00</b>.");
+  refreshObjective();
+});
+function escape(){
+  if(S.escaped) return;
+  S.escaped=true; clearInterval(S.timer); tick();
+  closeSheet(); frame.classList.add("escaped");
+  sfx.rumble(); sfx.success(); buzz([80,50,80,50,200]);
+  say("✓ <b>VALID SHIPMENT.</b> The conveyor rumbles, the shutter rises, and dawn pours in. <b>HAVE A SAFE SHIFT.</b>");
+  refreshObjective();
+  var score=S.elapsed+S.hintsUsed*30;
+  var grade= score<=300?"S":score<=430?"A":score<=620?"B":"C";
+  $("gradeStamp").textContent=grade;
+  var tn=tokenCount();
+  $("endTokens").textContent="HIDDEN TOKENS "+"◉".repeat(tn)+"○".repeat(3-tn)+" "+tn+"/3"+(tn===3?" · FULL SET":"");
+  clearSave();
+  $("endTime").textContent=fmt(S.elapsed);
+  $("endHints").textContent=S.hintsUsed;
+  $("endTruck").textContent= S.elapsed<=360?fmt(360-S.elapsed)+" SPARE":"WAITED";
+  var bw=$("bubbles"); bw.innerHTML=""; var popped=0;
+  for(var i=0;i<24;i++){
+    var b=document.createElement("button"); b.className="bubble"; b.setAttribute("aria-label","Bubble wrap bubble");
+    b.addEventListener("click",function(){
+      if(this.classList.contains("popped")) return;
+      this.classList.add("popped"); popped++; $("popCount").textContent=popped; sfx.pop(); buzz(12);
+      if(popped===24) say("Every bubble popped. A perfect shift, honestly.");
+    });
+    bw.appendChild(b);
+  }
+  setTimeout(function(){ $("ending").classList.add("open"); },3400);
+}
+$("againBtn").addEventListener("click",function(){ clearSave(); location.reload(); });
+
+/* ---------------- resume a saved shift ---------------- */
+function setupResume(){
+  var saved=loadSave();
+  if(!saved) return;
+  $("saveNote").hidden=false;
+  $("continueBtn").hidden=false;
+  $("startOverBtn").hidden=false;
+  $("startBtn").hidden=true;
+  $("startOverBtn").addEventListener("click",function(){ clearSave(); location.reload(); });
+  $("continueBtn").addEventListener("click",function(){
+    audio(); sfx.click(); buzz(40);
+    Object.assign(S, saved.S);
+    if(!Array.isArray(S.tokens) || S.tokens.length!==3) S.tokens=[false,false,false];
+    S.started=true; S.escaped=false;
+    S.elapsed=saved.elapsed||S.elapsed||0;
+    S.startAt=Date.now()-S.elapsed*1000;
+    S.ticks=Math.round(S.elapsed/0.25);
+    $("intro").style.display="none";
+    frame.classList.toggle("powered", !!S.powered);
+    frame.classList.toggle("chaincut", !!S.chainCut);
+    if(S.powered){ var led=$("toolLockLed"); if(led) led.setAttribute("fill","#37d67a"); }
+    renderInventory(); renderTokens(); refreshObjective();
+    S.timer=setInterval(function(){ tick(true); },250); tick();
+    say("Back on shift. Everything is exactly where you left it.");
+  });
+}
+window.addEventListener("pagehide",function(){ if(S.started && !S.escaped){ tick(); saveGame(); } });
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden" && S.started && !S.escaped){ tick(); saveGame(); }
+});
+
+/* ---------------- i18n: English (default) / 中文 ----------------
+   The game logic above always speaks English; this layer translates every
+   rendered text node and aria-label into Chinese, and restores the original
+   English when toggled back. New panels/messages are caught by the observer. */
+var LANG="en";
+var ZH={
+  /* HUD / scene / intro / ending */
+  "LOCKED IN":"夜班仓库","NIGHT SHIFT · DOCK 4":"4号月台 · 最后一单","NIGHT SHIFT":"被锁住了",
+  "TRUCK IN":"货车到站","YOUR TIME":"已用时","HERE!":"到了！","YOU":"你","HINT":"提示",
+  "SHELVES":"货架","SHUTTER":"卷帘门","RETURNS":"退货柜","PACKING BENCH":"打包台","POWER":"电箱","TOOLS":"工具柜",
+  "DOCK 4":"4号月台","OUTGOING ONLY":"仅限出库","CONTENTS:":"内装：","ME":"我本人",
+  "You wake up on a pallet. The shutter is":"你在一个托盘上醒来。卷帘门","locked":"锁着",
+  ", the lights are dead, and a note on the bench reads:":"，灯全灭了，打包台上贴着一张纸条：",
+  "1 ORDER LEFT":"还剩 1 单",".":"。","!":"！",
+  "02:47 AM · DOCK 4":"凌晨 02:47 · 4号月台",
+  "The shutter only opens for":"卷帘门只为","outgoing packages":"出库包裹",
+  "You are not a package.":"你不是包裹。","Yet.":"暂时还不是。",
+  "TAPED TO THE BENCH":"贴在打包台上","LAST TRUCK":"最后一班卡车",
+  "Underlined twice. The shutter is locked and the lights are dead.":"下面划了两道线。卷帘门锁着，灯全灭了。",
+  "You're locked in. The last truck leaves at 6:00 — find a way to get the final shipment out.":"你被锁在里面了。最后一班卡车 6:00 出发——想办法把最后一批货送出去。",
+  "LOOK AROUND":"环顾四周","A NOTE":"纸条","LAST TRUCK 6:00":"最后一班卡车 6:00",
+  "✓ DISPATCH VERIFIED":"✓ 出库已确认","ORDER #001":"订单 #001",
+  "ROUTE: OUTBOUND · CONTENTS: ME":"路线：出库 · 内装：我本人",
+  "HAVE A SAFE SHIFT.":"夜班平安，路上小心。","ESCAPE TIME":"逃脱用时","HINTS USED":"使用提示","TRUCK":"货车",
+  "WAITED":"货车等你了","POP THE BUBBLE WRAP ·":"捏爆气泡膜 ·","WORK ANOTHER SHIFT":"再上一个夜班",
+  "Every bubble popped. A perfect shift, honestly.":"气泡全捏爆了。说实话，这是完美的一个夜班。",
+  /* objectives */
+  "Dispatched. Have a safe shift.":"已出库。夜班平安。",
+  "Weigh the 3 boxes at the packing bench. One was mis-picked.":"在打包台称一下 3 个箱子，其中一箱拣错了。",
+  "Open the returns cabinet. You know the code now.":"打开退货柜，你已经知道密码了。",
+  "Scanner's alive. Scan the shelves for the unlabelled box.":"扫码枪活了。扫描货架，找那个没贴标签的箱子。",
+  "Restore power at the electrical panel — fuse first, then the breakers.":"在电箱恢复供电——先装保险丝，再合闸。",
+  "Power's back and the tool cabinet just unlocked. Grab the cutters.":"来电了，工具柜刚解锁。去拿断线钳。",
+  "Cut the chain off the shutter.":"剪断卷帘门上的铁链。",
+  "Print the last shipping label at the bench.":"在打包台打印最后一张面单。",
+  /* inventory + items */
+  "SCANNER":"扫码枪","BATTERY":"电池","FUSE":"保险丝","NOTE":"维修单","CUTTERS":"断线钳","LABEL":"面单",
+  "HEADPHONES":"耳机","MUG":"马克杯","ROBOT TOY":"机器人玩具","ROBOT":"机器人",
+  "GATE":"卷帘门","LIGHTS":"照明","BELT":"传送带","PRINTER":"打印机",
+  "scanner":"扫码枪","fuse":"保险丝","repair note":"维修单","cutters":"断线钳","chain":"铁链",
+  "power":"电","red":"红框","heavier":"重","should":"应该","bolt cutters":"断线钳",
+  "electrical panel":"电箱","tool cabinet":"工具柜","outgoing packages":"出库包裹",
+  "an outgoing package":"一个出库包裹","parts":"备用零件","fragile":"易碎品","me":"我本人",
+  "Scanner:":"扫码枪：",". Battery full. It keeps looking at you.":"。电量满格。它好像一直在盯着你。",
+  "Scanner screen flickers:":"扫码枪屏幕闪烁：","1 ORDER LEFT · LOW BATTERY":"还剩 1 单 · 电量不足",
+  ". It needs a fresh battery.":"。它需要一块新电池。",
+  "Battery's in the scanner already. Good thing, too.":"电池已经装进扫码枪了。幸好。",
+  "A fat ceramic fuse. The electrical panel is missing exactly this.":"一根粗粗的陶瓷保险丝，电箱缺的正是它。",
+  "Bolt cutters. That shutter chain doesn't stand a chance.":"断线钳。卷帘门那条铁链没戏了。",
+  "Your shipping label. CONTENTS:":"你的面单。内装：",". Stick it on and scan.":"。贴上它，然后扫码。",
+  "Empty pocket. Warehouses are full of things — go tap around.":"口袋是空的。仓库里到处是东西——去点点看。",
+  /* order / note cards */
+  "LAST ORDER · #001":"最后一单 · #001","1 LEFT":"还剩 1 单",
+  "REPAIR NOTE · DO NOT LOSE AGAIN — M.":"维修单 · 别再弄丢了——M.",
+  "Fuse in first. Then flip breakers in THIS order or she sparks:":"先装保险丝，再按这个顺序合闸，不然它会冒火花：",
+  /* shelves panel */
+  "AISLE 3 · SHELVES":"3号通道 · 货架","Order picked ✓":"订单已拣完 ✓","Pick the last order":"拣最后一单",
+  "Shelves, shelves, shelves. The scanner already found what it needed up high.":"货架，还是货架。扫码枪已经在高处找到它需要的东西了。",
+  "All three items are boxed up at the packing bench. Something about them feels… off. Weigh them.":"三件商品都装箱放在打包台了。总觉得哪里……不对劲。称一下它们。",
+  "BACK TO THE WAREHOUSE":"回到仓库",
+  "Tap the parcels that match the order silhouettes.":"点与订单剪影相符的包裹。","picked.":"件。",
+  "Picked:":"已拣到：",". That's all three — boxed and waiting at the bench.":"。三件齐了——已装箱，在打包台等着。",
+  "Not on the order. The warehouse has enough problems tonight.":"不在订单上。今晚仓库的麻烦已经够多了。",
+  "Three boxes sealed at the bench. Hmm — one of them feels":"三个箱子已封好放在打包台。嗯——其中一个摸起来比应有的",
+  "than it should. Weigh them.":"。称一下它们。",
+  /* scan panel */
+  "AISLE 3 · HIGH BAY":"3号通道 · 高层货架","Scan the shelves":"扫描货架","SCAN":"扫描","SCANNING…":"扫描中…",
+  "The scanner found an":"扫码枪在高处发现了一个","unlabelled box":"没贴标签的箱子",
+  "up high — bay":"——库位",". It's too high to reach… but it looks wobbly.":"。太高了够不着……但它看起来摇摇欲坠。",
+  "Tap it to shake it down.":"点它，把它晃下来。",
+  "Every box up there has a barcode — except, maybe, one. Aim the scanner and press":"上面每个箱子都有条码——也许只有一个例外。对准扫码枪，按下",
+  "💥 The box crashes down and bursts open!":"💥 箱子砸下来摔开了！",
+  "Inside: a":"里面有：一根","and a folded":"和一张折起来的",
+  "TAKE FUSE + NOTE":"拿走保险丝和维修单","IT'S WOBBLING — TAP THE RED BOX":"它在晃——点那个红框箱子",
+  "BAY C-07 · NO LABEL · NO ORDER":"库位 C-07 · 无标签 · 无订单",
+  ". Somebody hid that box up there.":"。有人把这个箱子藏在了上面。",
+  "Up there — the box outlined in":"就在上面——那个描着",". Give it a shake.":"的箱子。晃它一下。",
+  "Too high to read anything. The":"太高了，什么都看不清。","can reach further than your arms.":"够得比你的胳膊远。",
+  "It wobbles. Dust rains down.":"它晃了晃，灰尘簌簌往下掉。",
+  "It teeters on the edge… one more!":"它在边缘摇摇欲坠……再来一下！",
+  "Down it comes! Inside: a":"掉下来了！里面有：一根","and a":"和一张",
+  ". Somebody planned for tonight.":"。有人早就为今晚做好了准备。",
+  "Fuse + repair note in your pocket. Now — the":"保险丝和维修单已进口袋。现在——去右侧墙上的",", right wall.":"。",
+  /* bench / weighing */
+  "The last order":"最后一单","Weigh the boxes":"给箱子称重","TO THE SHELVES":"去货架",
+  "An empty bench, a scale, a label printer with a dark screen — and one unfinished order.":"空荡荡的打包台、一台秤、一台屏幕漆黑的面单打印机——还有一单没完成。",
+  "Find the 3 items on the shelves first.":"先去货架上找齐 3 件商品。",
+  "Each box is labelled with what it":"每个箱子的标签上都写着它",
+  "weigh. Put each one on the scale — a mis-picked box will not match its label.":"有多重。逐个放到秤上——拣错的箱子会和标签对不上。",
+  "SCALE READY · TAP A BOX":"秤已就绪 · 点一个箱子",
+  "⚠ MIS-PICK · RETURN TO SENDER BIN":"⚠ 拣错件 · 退回发件库位",
+  "Wrong item inside — this box was never part of the order.":"里面装错了东西——这个箱子根本不属于这单。",
+  "Its bin number is":"它的库位号是",". Remember it.":"。记住它。",
+  "TO THE RETURNS CABINET →":"去退货柜 →",
+  "WEIGH ALL THREE FIRST":"先把三箱都称完","SELECT A BOX TO FLAG":"选一个箱子来标记",
+  ", label says":"，标签写着",". Matches.":"。对得上。",". Hmm.":"。嗯。","That doesn't match.":"对不上。",
+  "Mis-pick confirmed! Its label reads":"确认拣错！它的标签上写着",
+  ". The returns cabinet SOP mentioned bin numbers…":"。退货柜的操作规程里提到过库位号……",
+  "No — that box matches its label exactly. Compare":"不对——那个箱子和标签完全对得上。把三箱的",
+  "scale vs label":"实称重量和标签重量","on all three.":"逐一对比。",
+  /* returns cabinet */
+  "RETURNS CABINET":"退货柜","Cabinet open ✓":"柜子已打开 ✓","Locked cabinet":"上锁的柜子","Click. Open!":"咔哒。开了！",
+  "Empty now, except for a tangle of charging cables and somebody's forgotten lunch. The battery is already in your scanner.":"现在空了，只剩一团充电线和某人忘带的午饭。电池已经装进你的扫码枪了。",
+  "SOP 7.3 —":"操作规程 7.3 ——",
+  "Cabinet code = bin number on the mis-picked box. No exceptions. — Management":"柜子密码 = 拣错箱子上的库位号。没有例外。——管理层",
+  "A 3-digit keypad. You saw a bin number on that mis-picked box…":"一个 3 位数密码键盘。你在那个拣错的箱子上见过一个库位号……",
+  "A 3-digit keypad, and a sticky note about":"一个 3 位数密码键盘，还有一张关于",
+  "mis-picked boxes":"拣错箱子","and":"和","bin numbers":"库位号",
+  ". You don't know the code — yet.":"的便利贴。你还不知道密码——暂时。",
+  "CLEAR":"清除","⌫ DEL":"⌫ 删除","Scanner battery":"扫码枪电池",
+  "You slot it into the scanner. It wakes with a cheerful beep:":"你把电池装进扫码枪。它欢快地哔了一声，醒了过来：",
+  "SCAN THE SHELVES →":"去扫描货架 →",
+  "Battery in. Scanner alive:":"电池装好了，扫码枪活了：",". Time to scan those shelves.":"。该去扫描货架了。",
+  "Wrong code. The bin number on the mis-picked box —":"密码不对。拣错箱子上的库位号——","three digits":"三位数",
+  "The keypad buzzes red. Guessing won't work — find the":"键盘亮起红光嗡嗡作响。瞎猜没用——先找到那个",
+  "mis-picked box":"拣错的箱子","first.":"。",
+  /* electrical panel */
+  "ELECTRICAL PANEL":"电箱","Power restored ⚡":"供电已恢复 ⚡","Dead panel":"没电的电箱",
+  "All four breakers hum happily. Lights on, printer awake, conveyor ready — and the tool cabinet's e-lock just clicked open.":"四个断路器都愉快地嗡嗡作响。灯亮了，打印机醒了，传送带就绪——工具柜的电子锁刚刚咔哒一声开了。",
+  "Four breakers, all off. A fuse slot gapes empty":"四个断路器全关着。保险丝槽空荡荡的",
+  "— and you're holding a fuse.":"——而你手里正拿着一根保险丝。",
+  "— and there's no fuse in it. Or anywhere obvious.":"——里面没有保险丝，附近也看不到。",
+  "FUSE ✓":"保险丝 ✓","NO FUSE":"无保险丝","INSERT FUSE":"装入保险丝",
+  "Fuse seated. Now the breakers —":"保险丝装好了。现在合闸——","in the note's order":"按维修单上的顺序",
+  "Your fuse fits this slot.":"你的保险丝正好能装进这个槽。","Push it in.":"把它推进去。",
+  "Nothing works without a fuse. Where would a spare hide?":"没有保险丝什么都转不了。备用的会藏在哪儿呢？",
+  "Breakers set:":"已合闸：","· follow the repair note":"· 按维修单的顺序来",
+  "Fuse clicks home. Now flip the breakers":"保险丝咔哒一声到位。现在","in the repair note's order":"按维修单上的顺序合闸",
+  "Dead switch.":"开关没反应。","No fuse, no power":"没保险丝就没电","— the slot above is empty.":"——上面的槽是空的。",
+  "POWER!":"来电了！",
+  "Lights, printer, conveyor — and somewhere, an e-lock clicks open. The":"灯、打印机、传送带——某处传来电子锁打开的咔哒声。是",
+  "💥 Sparks! Wrong order — every breaker trips back off. Check the":"💥 火花四溅！顺序错了——所有断路器都跳闸了。看看",
+  "and start the sequence again.":"，重新按顺序来。",
+  /* tool cabinet */
+  "TOOL CABINET":"工具柜","E-locked":"电子锁锁着","E-lock released ✓":"电子锁已打开 ✓",
+  "Wrenches, tape, a heroic amount of zip ties. The bolt cutters are already in your hand.":"扳手、胶带、多得离谱的扎带。断线钳已经在你手里了。",
+  "An electronic lock blinks red. Through the mesh you can see":"电子锁闪着红光。透过网门你能看到",
+  "— exactly what that shutter chain needs. The lock needs":"——正是剪卷帘门铁链需要的。这把锁需要",
+  "Bolt cutters":"断线钳",
+  "Heavy, red-handled, beautiful. The shutter chain has been asking for these all night.":"沉甸甸的，红把手，真漂亮。卷帘门那条铁链等它等了一整晚。",
+  "TAKE THE CUTTERS":"拿走断线钳","Cutters in hand. Now that":"断线钳到手。现在轮到","chain on the shutter":"卷帘门上的铁链",
+  /* shutter / chain */
+  "SHUTTER · DOCK 4":"卷帘门 · 4号月台","Chain cut ✓":"铁链已剪断 ✓","Chained shut":"被铁链锁住",
+  "The chain hangs in two sad pieces. The shutter still won't move — it only opens for":"铁链可怜地垂成两截。卷帘门还是纹丝不动——它只为",
+  ". One order is still left…":"开启。还剩一单……",
+  "A fat chain and a padlock with no keyhole in sight. The sign above reads":"一条粗铁链，一把看不见锁孔的挂锁。上面的牌子写着",
+  ". Your bolt cutters say otherwise.":"。你的断线钳可不这么认为。",
+  ". You'll need":"。你需要一把","— check the tool cabinet.":"——去工具柜看看。",
+  "CUT THE CHAIN":"剪断铁链","ONE MORE BITE — CUT!":"再咬一口——剪！","FIND CUTTERS FIRST":"先去找断线钳",
+  "Chain cut!":"铁链剪断了！",
+  "But the shutter still won't budge. It only opens for outgoing packages… and":"但卷帘门还是纹丝不动。它只为出库包裹开启……而",
+  "1 order is left":"还剩一单",
+  "The cutters bite halfway through a link.":"断线钳咬进链环一半了。","One more squeeze.":"再用力捏一下。",
+  /* label printer */
+  "Label printer":"面单打印机","— NO POWER —":"—— 没电 ——",
+  "the printer is as asleep as the rest of the warehouse":"打印机和仓库其他地方一样睡得死死的",
+  "PENDING SHIPMENT · 1 ORDER LEFT":"待出库 · 还剩 1 单",
+  "TO":"收件方","OUTBOUND → TRUCK":"出库 → 货车","WEIGHT":"重量","68.0 KG":"68.0 公斤",
+  "CONTENTS":"内装","— SELECT —":"—— 请选择 ——",
+  "SPARE PARTS":"备用零件","FRAGILE GOODS":"易碎品","OUTBOUND":"出库",
+  "TO: THE TRUCK · HANDLE WITH CARE":"收件方：货车 · 小心轻放",
+  "THIS SIDE UP ↑ · DO NOT STACK":"此面朝上 ↑ · 请勿堆叠",
+  "68 kilos. One order left. The shutter only opens for outgoing packages.":"68 公斤。还剩一单。卷帘门只为出库包裹开启。",
+  "Declare the contents:":"如实申报内装物品：",
+  "🖨 PRINT THE LABEL":"🖨 打印面单","STICK IT ON YOUR CHEST":"把它贴在胸口","⌖ SCAN YOURSELF":"⌖ 扫一下你自己",
+  ". Bold. Accurate. Slightly illegal in three countries.":"。大胆。准确。在三个国家可能有点违法。",
+  "The label curls out of the printer, warm.":"面单从打印机里卷出来，还带着温度。","Stick it on your chest.":"把它贴在胸口。",
+  "Label stuck. You are now, officially,":"面单贴好了。你现在正式成为",". Scan yourself.":"。扫一下你自己。",
+  "✕ CONTENTS MISMATCH":"✕ 内装不符",
+  "68 KG UNACCOUNTED FOR. WHO IS HOLDING THE SCANNER?":"68 公斤下落不明。拿着扫码枪的是谁？",
+  "The scanner rejects you. 68 kilos unaccounted for…":"扫码枪拒绝了你。68 公斤下落不明……","declare honestly":"如实申报吧",
+  "✕ VALID SHIPMENT — BUT SHUTTER IS CHAINED":"✕ 出库有效——但卷帘门还锁着铁链",
+  "CUT THE CHAIN FIRST.":"先剪断铁链。",
+  "Valid shipment! But the":"出库有效！但","still holds the shutter. Cutters, chain, then scan again.":"还锁着卷帘门。先用断线钳剪链，再扫一次。",
+  "✓ VALID SHIPMENT":"✓ 出库有效","CONTENTS: ME · ROUTE: OUTBOUND":"内装：我本人 · 路线：出库",
+  /* note panel */
+  "IN YOUR POCKET":"在你的口袋里","Repair note":"维修单",
+  "M. clearly knew this warehouse would try something tonight.":"M. 显然早就知道这个仓库今晚要搞事情。",
+  "BACK TO WORK":"回去干活",
+  /* hints */
+  "That's every hint for this step. You've got this —":"这一步的提示都给你了。你可以的——",
+  "The order card shows 3 silhouettes. The shelves are on both sides of the shutter.":"订单卡上有 3 个剪影。货架在卷帘门两侧。",
+  "Match shapes: headphones, a mug, and a robot toy are hiding among the parcels.":"对照形状：耳机、马克杯和机器人玩具藏在包裹中间。",
+  "Tap the parcels with the headphone, mug and robot icons. Ignore everything else.":"点带耳机、马克杯、机器人图标的包裹，其他一概别管。",
+  "The packing bench, centre of the room. That scale is there for a reason.":"房间中央的打包台。那台秤放在那儿是有原因的。",
+  "Weigh all three boxes and compare each scale reading with the weight printed on its label.":"把三个箱子都称一遍，对比实称重量和标签上印的重量。",
+  "One box weighs 0.55 kg MORE than its label. Flag that one — its bin number matters.":"有一箱比标签重了 0.55 公斤。标记它——它的库位号很关键。",
+  "The returns cabinet, bottom-left. Read the sticky note on it.":"左下角的退货柜。看看上面贴的便利贴。",
+  "SOP 7.3: the cabinet code is the bin number from the mis-picked box.":"操作规程 7.3：柜子密码就是拣错箱子上的库位号。",
+  "Your scanner works now. The shelves again — but look UP this time.":"扫码枪能用了。还是货架——但这次往上看。",
+  "Press SCAN in the shelves view. One high box has no label at all.":"在货架界面按「扫描」。高处有一个箱子完全没贴标签。",
+  "Scan, then tap the red-outlined box at bay C-07 three times to shake it down.":"先扫描，然后点库位 C-07 那个红框箱子三次，把它晃下来。",
+  "The electrical panel, right wall. And that repair note in your pocket.":"右侧墙上的电箱。还有你口袋里的维修单。",
+  "Insert the fuse first. Then flip breakers in the exact order on the note — icons, not colours.":"先装保险丝，再严格按维修单上的顺序合闸——看图标，不看颜色。",
+  "Power's back. Something with an e-lock just clicked open — bottom-right.":"来电了。右下角某个带电子锁的东西刚咔哒一声开了。",
+  "The tool cabinet. Take what's inside.":"工具柜。拿走里面的东西。",
+  "Open the tool cabinet and take the bolt cutters.":"打开工具柜，拿走断线钳。",
+  "The shutter. That chain. Your new cutters.":"卷帘门。那条铁链。你的新断线钳。",
+  "Tap the shutter and cut — it takes two good bites.":"点卷帘门开剪——需要咬两口。",
+  "Shutter → CUT THE CHAIN → CUT again.":"卷帘门 → 剪断铁链 → 再剪一次。",
+  "The label printer on the bench is awake. One order left. 68 kilos.":"打包台上的面单打印机醒了。还剩一单。68 公斤。",
+  "The shutter only opens for outgoing packages. So become one: declare the contents honestly.":"卷帘门只为出库包裹开启。那就变成一个：如实申报内装物品。",
+  "Choose CONTENTS: ME, print it, stick it on your chest, then scan yourself.":"内装选「我本人」，打印出来，贴在胸口，然后扫一下你自己。",
+  "You're locked in and the truck comes at 6:00. Look around — tap anything that looks out of place.":"你被锁在里面了，货车 6:00 到。四处看看——点一点看起来不对劲的东西。",
+  "Your scanner still has a little charge. Or check the bench — somebody left an order there.":"你的扫码枪还有一点电。或者看看打包台——有人在那儿留了一单。",
+  "Tap the packing bench or the shelves. The last order will tell you where to start.":"点打包台或货架。最后一单会告诉你从哪儿开始。",
+  "Look around the room. Not everything here is a clue.":"环顾房间。这里不是每样东西都是线索。",
+  "Tap things that look out of place — and check your pockets.":"点看起来不对劲的东西——也翻翻你的口袋。",
+  "Follow the note at the top of the screen.":"看屏幕顶部的纸条。",
+  /* start / escape lines */
+  ". You are not a package.":"开启。你不是包裹。","Scanner says: 1 ORDER LEFT.":"扫码枪说：还剩 1 单。",
+  "VALID SHIPMENT.":"出库有效。",
+  "The conveyor rumbles, the shutter rises, and dawn pours in.":"传送带轰隆作响，卷帘门升起，晨光涌了进来。",
+  /* false leads & hidden-in-the-room clues */
+  "SHIFT":"排班","OPEN":"开门",
+  "ON THE WALL":"墙上","Shift roster":"排班表","NIGHT SHIFT ROSTER":"夜班排班表",
+  "NIGHTS":"夜班","DAYS":"白班","DAY OFF":"休息日","FRI 13":"周五 13号",
+  "M. swapped off. Last truck 6:00 — don't get locked in again.":"M. 换班休息了。最后一班卡车 6:00——别再被锁在里面了。",
+  "A date circled in red… it's just a":"一个用红笔圈起来的日期……只是","day-off swap":"换班休息",
+  ". Nothing to do with tonight. Probably.":"。和今晚没关系。大概吧。",
+  "Still empty. It is very committed to being empty.":"还是空的。它对“空”这件事非常执着。",
+  "Empty. Just packing peanuts and a slip for an order that":"空的。只有泡沫填充物，和一张","shipped yesterday":"昨天就已发货",
+  "Click. Still dead. It was":"咔哒。还是没反应。它","never wired":"从来就没接过线","to anything.":"。",
+  "Click. Nothing. A":"咔哒。什么都没发生。一个","dead button":"没反应的按钮",
+  "— or just no power. Hard to tell tonight.":"——或者只是没电。今晚很难分辨。",
+  "Pallet tag says":"托盘标签写着",", stencil says":"，喷漆编号是",
+  ". If pallet numbers get swapped here, box labels might lie too.":"。如果这里连托盘号都能写错，箱子标签也可能撒谎。",
+  "Weigh the three boxes.":"称一下那三个箱子。",
+  "vs":"对",". Yesterday's pallet, probably. Not tonight's problem.":"。大概是昨天的托盘。不是今晚的问题。",
+  ", the stencil on the wood says":"，木头上喷的编号是",
+  ". The numbers don't match. Someone here mislabels things…":"。两个编号对不上。这里有人总把标签贴错……",
+  /* hidden tokens + save/resume */
+  "Hidden token":"隐藏代币","Hidden tokens":"隐藏代币",
+  ". All three — the night shift pays out.":"。三枚集齐——夜班有赏。",
+  ". Keep an eye out — more are hidden in the room.":"。留意四周——房间里还藏着更多。",
+  "CONTINUE THE SHIFT":"继续夜班","START OVER":"重新开始",
+  "A shift is already in progress — pick up where you left off.":"上一班还没上完——从你离开的地方继续。",
+  "Optional side goal: 3 hidden tokens are tucked around the room.":"可选支线目标：房间里藏着 3 枚隐藏代币。",
+  "Back on shift. Everything is exactly where you left it.":"回到夜班了。一切都和你离开时一模一样。",
+  /* aria labels */
+  "Shelves":"货架","Shutter door":"卷帘门","Shelves right":"右侧货架","Returns cabinet":"退货柜",
+  "Packing bench":"打包台","Electrical panel":"电箱","Tool cabinet":"工具柜",
+  "Wall button":"墙上的按钮","Pallet":"托盘","Empty box":"空箱子",
+  "Toggle sound":"开关声音","Close":"关闭","Empty slot":"空位","Bubble wrap bubble":"气泡膜气泡"
+};
+var ZH_ITEMS={headphones:"耳机",mug:"马克杯",robot:"机器人",shoe:"鞋",book:"书",bottle:"瓶子",
+  clock:"时钟",plant:"盆栽",ball:"球",lamp:"台灯",umbrella:"雨伞",glasses:"眼镜"};
+var ZH_PATTERNS=[
+  [/^STEP (\d+)$/,"第 $1 步"],
+  [/^Find the 3 items on the last order\. \((\d+)\/3\)$/,"找到最后一单上的 3 件商品。（$1/3）"],
+  [/^(\d+) of 3$/,"已拣 $1/3"],
+  [/^Hint (\d+)\/3:$/,"提示 $1/3："],
+  [/^BOX (\d+) ON SCALE · LABEL SAYS ([\d.]+) KG$/,"$1 号箱在秤上 · 标签写着 $2 公斤"],
+  [/^BOX (\d+)$/,"$1 号箱"],
+  [/^LABEL ([\d.]+) kg$/,"标签 $1 kg"],
+  [/^SCALE (.+) kg$/,"实称 $1 kg"],
+  [/^BIN (.+)$/,"库位 $1"],
+  [/^FLAG BOX (\d+) AS MIS-PICK$/,"标记 $1 号箱为拣错件"],
+  [/^\. (\d+) to go\.$/,"。还差 $1 件。"],
+  [/^Box (\d+): scale says$/,"$1 号箱：秤显示"],
+  [/^Bay (.+): labelled, logged, boring\. Not that one\.$/,"库位 $1：有标签、有记录、无聊。不是这个。"],
+  [/^The code is (\d+)\. Punch it in\.$/,"密码是 $1。输进去。"],
+  [/^Fuse in, then: (.+)\.$/,function(m,seq){
+    return "装好保险丝，然后依次合闸："+seq.split(" → ").map(function(n){return ZH[n]||n;}).join(" → ")+"。";}],
+  [/^(GATE|LIGHTS|BELT|PRINTER) is already on\. Leave it\.$/,function(m,n){return ZH[n]+"已经合上了，别动它。";}],
+  [/^hums to life\. (\d+) of 4 — keep following the note\.$/,"已通电。$1/4——继续按维修单来。"],
+  [/^CONTENTS: (.+)$/,function(m,v){return "内装："+(ZH[v]||v);}],
+  [/^(.+) SPARE$/,"还剩 $1"],
+  [/^⌖\s*SCAN$/,"⌖ 扫描"],
+  [/^Parcel with (\w+), bin (.+)$/,function(m,id,bin){return "包裹："+(ZH_ITEMS[id]||id)+"，库位 "+bin;}],
+  [/^Weigh box (\d+)$/,"称 $1 号箱"],
+  [/^Key (\d+)$/,"按键 $1"],
+  [/^Contents: (.+)$/,function(m,v){return "内装："+(ZH[v]||v);}],
+  [/^(GATE|LIGHTS|BELT|PRINTER) breaker$/,function(m,n){return ZH[n]+"断路器";}],
+  [/^HIDDEN TOKENS ([◉○]+) (\d+)\/3( · FULL SET)?$/,function(m,dots,n,full){
+    return "隐藏代币 "+dots+" "+n+"/3"+(full?" · 集齐了":"");}]
+];
+function zhText(str){
+  var m=str.match(/^(\s*)([\s\S]*?)(\s*)$/), core=m[2];
+  if(!core) return str;
+  var out=ZH[core];
+  if(out===undefined && !/[A-Za-z]/.test(core)) return str;
+  if(out===undefined){
+    for(var i=0;i<ZH_PATTERNS.length;i++){
+      if(ZH_PATTERNS[i][0].test(core)){ out=core.replace(ZH_PATTERNS[i][0],ZH_PATTERNS[i][1]); break; }
+    }
+  }
+  if(out===undefined) return str;
+  var cjk=/[一-鿿，。、；：！？·—「」『』（）]/;
+  return (cjk.test(out.charAt(0))?"":m[1])+out+(cjk.test(out.charAt(out.length-1))?"":m[3]);
+}
+var origText=new WeakMap(), origAttr=new WeakMap(), applyingI18n=false;
+function i18nSkip(node){
+  var el=node.nodeType===1?node:node.parentElement;
+  return !el || el.closest("[data-no-i18n],script,style");
+}
+function paintTextNode(node){
+  if(i18nSkip(node)) return;
+  if(!origText.has(node)) origText.set(node,node.nodeValue);
+  var want=LANG==="zh" ? zhText(origText.get(node)) : origText.get(node);
+  if(node.nodeValue!==want){ applyingI18n=true; node.nodeValue=want; applyingI18n=false; }
+}
+function paintAttrs(el){
+  if(i18nSkip(el) || !el.getAttribute) return;
+  ["aria-label","title"].forEach(function(attr){
+    var val=el.getAttribute(attr); if(val===null) return;
+    var rec=origAttr.get(el); if(!rec){ rec={}; origAttr.set(el,rec); }
+    if(!(attr in rec)) rec[attr]=val;
+    var want=LANG==="zh" ? zhText(rec[attr]) : rec[attr];
+    if(val!==want){ applyingI18n=true; el.setAttribute(attr,want); applyingI18n=false; }
+  });
+}
+function paintI18n(root){
+  if(root.nodeType===3){ paintTextNode(root); return; }
+  if(root.nodeType!==1) return;
+  paintAttrs(root);
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  var n; while((n=walker.nextNode())){ if(n.nodeType===3) paintTextNode(n); else paintAttrs(n); }
+}
+function applyLanguage(lang){
+  LANG=lang;
+  document.documentElement.lang = lang==="zh" ? "zh-CN" : "en";
+  document.title = lang==="zh" ? "夜班仓库 · 被锁住了" : "Locked In — Night Shift";
+  document.querySelectorAll(".langToggle").forEach(function(b){
+    b.textContent = lang==="zh" ? "EN" : "中文";
+    b.setAttribute("aria-label", lang==="zh" ? "Switch to English" : "切换到中文");
+  });
+  paintI18n(frame);
+}
+document.querySelectorAll(".langToggle").forEach(function(b){
+  b.addEventListener("click",function(){ sfx.click(); applyLanguage(LANG==="zh"?"en":"zh"); });
+});
+new MutationObserver(function(mutations){
+  if(applyingI18n) return;
+  mutations.forEach(function(mu){
+    if(mu.type==="characterData"){
+      var node=mu.target;
+      if(origText.has(node) && node.nodeValue===zhText(origText.get(node))) return; /* our own paint */
+      origText.set(node,node.nodeValue); paintTextNode(node);
+    }else if(mu.type==="attributes"){
+      var el=mu.target, rec=origAttr.get(el), val=el.getAttribute(mu.attributeName);
+      if(rec && mu.attributeName in rec && val===zhText(rec[mu.attributeName])) return;
+      if(!rec){ rec={}; origAttr.set(el,rec); }
+      rec[mu.attributeName]=val; paintAttrs(el);
+    }else{
+      mu.addedNodes.forEach(function(n){ paintI18n(n); });
+    }
+  });
+}).observe(frame,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["aria-label","title"]});
+
+renderInventory(); refreshObjective(); renderTokens(); setupResume(); applyLanguage("en");
+})();
+</script>
+</body>
+</html>
